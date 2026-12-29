@@ -24,7 +24,7 @@ const RANK = {
     const w = await this.put(this.week(), k, row), a = await this.put('all', k, row); this.cache = {}; return { k, w, a };
   },
   face(r) { const id = r.j + (HAIRS[r.h] ? r.h : 0) + (CLOTHS[r.c] ? r.c : 0); this.fc = this.fc || {}; return this.fc[id] || (this.fc[id] = rider(r.j, HAIRS[r.h] ? r.h : 0, CLOTHS[r.c] ? r.c : 0).toDataURL()); },
-  row(r, i, me) { return `<li class="${me ? 'me' : ''} ${i < 3 ? 'r' + (i + 1) : ''}"><b>${i + 1}</b><img src="${this.face(r)}" alt="${JOBS[r.j].n}"><span>${esc(r.n)}<em>${JOBS[r.j].n} · ${r.l | 0}단계</em></span><strong>${Number(r.s).toLocaleString()}</strong></li>`; },
+  row(r, i, me) { return `<li class="${me ? 'me' : ''} ${i < 3 ? 'r' + (i + 1) : ''}"><b>${i + 1}</b><img src="${this.face(r)}" alt="${JOBS[r.j].n}"><span>${esc(r.n)}<em>${JOBS[r.j].n} · ${r.l | 0}구역</em></span><strong>${Number(r.s).toLocaleString()}</strong></li>`; },
   mine(r) { return !!SAVE.pid && r.k.startsWith(SAVE.pid + '-'); },
   async open() {
     const seg = (a, f, cur) => a.map(([k, n]) => `<button data-${f}="${k}" class="${cur === k ? 'on' : ''}" style="--c:${f === 'rj' && k ? JOBS[k].c : '#ffd23c'}">${n}</button>`).join('');

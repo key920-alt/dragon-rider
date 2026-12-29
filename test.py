@@ -11,10 +11,13 @@ window.mkbot=(skill)=>{let tm=0,gx=180,gy=500,pd=false;return dt=>{const p=G.p;
   for(const b of G.eb)for(const t of [.08,.18,.3,.45]){const k=Math.min(1,skill.v*t/Math.max(1,d)),q=Math.hypot(b.x+b.vx*t-(p.x+(X-p.x)*k),b.y+b.vy*t-(p.y+(Y-p.y)*k));if(q<skill.see)c+=(skill.see-q)*(skill.see-q)*.5;}
   for(const m of G.mobs){const q=Math.hypot(m.x-X,m.y-Y);if(q<60)c+=(60-q)*3;}
   for(const o of G.orbs){const q=Math.hypot(o.x-X,o.y-Y);if(q<130)c-=(130-q)*.05;}
+  for(const h of (G.hz||[])){if(h.t<skill.react*.8)continue;if(h.k=='ice'){const q=Math.abs(h.x-X);if(q<22)c+=(22-q)*14;}else{const q=Math.hypot(h.x-X,h.y-Y);if(q<h.r+10)c+=(h.r+10-q)*16;}}
+  if(G.boss&&G.boss.dive&&!G.boss.dive.up){const q=Math.abs(G.boss.dive.x-X);if(q<52)c+=(52-q)*14;}
+  if(G.dark>.3)for(const f of G.flames){const q=Math.hypot(f.x-X,f.y-Y);c-=Math.max(0,300-q)*.12;}
   if(c<best){best=c;gx=X;gy=Y;}}
  gx+=(Math.random()-.5)*skill.err;gy+=(Math.random()-.5)*skill.err;}};
-window.sim=(skill,loops)=>{UI.hide();DBG.stats={};start();DBG.bot=mkbot(skill);const log={lvAt:{},bossT:[],stage:{}};let n=0,maxeb=0,ls=0;
- while(n++<60*60*12){step(1/60);if(!isFinite(G.p.x+G.score))throw 'NaN';maxeb=Math.max(maxeb,G.eb.length);if(!log.lvAt[G.lv])log.lvAt[G.lv]=Math.round(G.t);
+window.sim=(skill,loops)=>{UI.hide();DBG.stats={};start();DBG.bot=mkbot(skill);const log={lvAt:{},bossT:[],stage:{},zh:[0,0,0,0],bh:[0,0,0,0],pats:{}};let ph=0;let n=0,maxeb=0,ls=0;
+ while(n++<60*60*12){step(1/60);if(!isFinite(G.p.x+G.score))throw 'NaN';maxeb=Math.max(maxeb,G.eb.length);if(G.hits>ph){log[G.boss?'bh':'zh'][Math.min(3,G.loop)]+=G.hits-ph;if(G.boss&&G.boss.pat){const k=G.boss.id+':'+G.boss.pat.n;log.pats[k]=(log.pats[k]||0)+1;}ph=G.hits;}if(!log.lvAt[G.lv])log.lvAt[G.lv]=Math.round(G.t);
   if(DBG.stats.bossT){log.bossT.push(Math.round(DBG.stats.bossT));DBG.stats.bossT=0;}
   if(G.mode=='pick'){choose(document.querySelectorAll('#ov [data-k]')[Math.random()*document.querySelectorAll('#ov [data-k]').length|0].dataset.k);}
   if(G.mode=='choice'){if(G.loop+1<loops)goOn();else{goHome();break;}}

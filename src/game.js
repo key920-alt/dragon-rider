@@ -55,19 +55,19 @@ const D = window.DBG = { god: false, bot: null, stats: {} };
 const sizeB = () => CFG.size.boss;
 
 function fresh(mode) {
-  return { mode, job: SAVE.job, combo: 0, comboT: 0, t: 0, run: 0, loop: 0, wt: 0, spawnT: 1.2, elite: false, score: 0, kills: 0, hits: 0, ults: 0, saves: 0, graze: 0,
+  return { mode, job: SAVE.job, combo: 0, comboT: 0, t: 0, hard: !!(SAVE.open && SAVE.hard), hz: [], gust: null, dark: 0, flames: [], zt: { wind: 4, ice: 2, lava: 2, flame: 4 }, run: 0, loop: 0, wt: 0, spawnT: 1.2, elite: false, score: 0, kills: 0, hits: 0, ults: 0, saves: 0, graze: 0,
     p: { x: W / 2, y: H * .78, tx: W / 2, ty: H * .78, hp: CFG.player.hearts, inv: 1, shield: 0, fire: 0, br: 1.5, brOn: 0, brT: 0, vx: 0, hom: 0 },
     lv: 1, xp: 0, sk: {}, ult: CFG.ult.start, g: 0, u: null, pend: 0, eggs: 0,
     mobs: [], eb: [], pb: [], orbs: [], fx: [], txt: [], boss: null, shake: 0, flash: 0, bgy: 0, banner: null };
 }
 function start() {
   G = window.G = fresh('play');
-  say('1구역 · 요정의 숲', '밤의 마법숲을 지나가요');
+  say('1구역 · ' + Z().n, G.hard ? '어려움 난이도예요' : Z().d);
 }
 const say = (a, b, t = 2.2) => G.banner = { a, b, t, T: t };
 const stage = () => { let s = 0; CFG.weapon.levels.forEach((l, i) => { if (G.lv >= l) s = i; }); return s; };
 const need = () => CFG.xp.base + CFG.xp.grow * (G.lv - 1);
-const loopK = () => 1 + CFG.loop.hp * G.loop, shotK = () => 1 + CFG.loop.shot * G.loop;
+const loopK = () => (1 + CFG.loop.hp * G.loop) * (G.hard ? CFG.hard.hp : 1), shotK = () => (1 + CFG.loop.shot * G.loop) * (G.hard ? CFG.hard.shot : 1);
 const atk = () => JC().dmg * (1 + CFG.skill.atk * (G.sk.atk || 0));
 function gauge(v) { if (G.u || G.ult >= CFG.ult.max) return; G.g += v; if (G.g >= CFG.ult.need) { G.g -= CFG.ult.need; G.ult++; if (G.ult >= CFG.ult.max) G.g = 0; sfx('lv'); pop(G.p.x, G.p.y - 40, '필살기 충전!', '#ffd23c'); } }
 const pop = (X, Y, s, c = '#fff', z = 11) => { if (G.txt.length < 40) G.txt.push({ x: X, y: Y, s, c, z, t: .8 }); };
@@ -75,12 +75,12 @@ function burst(X, Y, n, cols, sp = 120) { for (let i = 0; i < n && G.fx.length <
 function ring(X, Y, r, c, t = .4) { G.fx.push({ ring: 1, x: X, y: Y, r, c, t, T: t }); }
 
 /* ---- 적 ---- */
-function mob(k, X, Y, o = {}) { const c = CFG.mob[k]; G.mobs.push(Object.assign({ k, x: X, y: Y, x0: X, hp: c.hp * loopK(), max: c.hp * loopK(), t: 0, f: R(.6, c.fire), r: k === 'elite' ? 30 : 15, w: 0, burn: 0 }, o)); }
+function mob(k, X, Y, o = {}) { const c = CFG.mob[k]; G.mobs.push(Object.assign({ k, x: X, y: Y, x0: X, hp: c.hp * loopK(), max: c.hp * loopK(), t: 0, f: R(.6, c.fire), r: k === 'elite' ? 30 : k === 'golem' ? 18 : 15, w: 0, burn: 0 }, o)); }
 function spawn() {
   const p = G.wt / CFG.wave.time, q = Math.random();
   if (p < .16 || q < .38) { const n = p < .16 ? 4 : 5, side = Math.random() < .5 ? 1 : -1, c = R(90, W - 90); for (let i = 0; i < n; i++) mob('bat', c, -20 - i * 30, { side, amp: 60 }); }
   else if (q < .7) { const n = p < .5 ? 2 : 3; for (let i = 0; i < n; i++) mob('slime', W * (i + 1) / (n + 1) + R(-14, 14), -24 - i * 16); }
-  else { const n = p < .55 ? 1 : 2; for (let i = 0; i < n; i++) mob('mush', n === 1 ? R(70, W - 70) : 80 + i * 200, -28, { stopY: R(90, 170) }); if (p > .4) for (let i = 0; i < 3; i++) mob('bat', R(60, W - 60), -60 - i * 26, { side: i % 2 ? 1 : -1, amp: 40 }); }
+  else { const n = p < .55 ? 1 : 2; for (let i = 0; i < n; i++) mob(Z().heavy, n === 1 ? R(70, W - 70) : 80 + i * 200, -28, { stopY: R(90, 170) }); if (p > .4) for (let i = 0; i < 3; i++) mob('bat', R(60, W - 60), -60 - i * 26, { side: i % 2 ? 1 : -1, amp: 40 }); }
 }
 const shot = (X, Y, a, v, g = 'eb', o = {}) => { if (G.eb.length < 420) G.eb.push(Object.assign({ x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g, r: g === 'eB' ? 7 : 4, t: 0 }, o)); };
 const aim = (X, Y) => Math.atan2(G.p.y - Y, G.p.x - X);
@@ -90,15 +90,16 @@ function mobs(dt) {
     if (m.burn > 0) { m.burn -= dt; hurt(m, CFG.breath.burn * dt * 5, 1); }
     if (m.k === 'bat') { m.y += c.speed * dt; m.x = m.x0 + Math.sin((m.y + 40) / 62) * m.amp * m.side; }
     else if (m.k === 'slime') { m.y += c.speed * dt; m.x = m.x0 + Math.sin(m.t * 1.4) * 18; }
-    else if (m.k === 'mush') { if (m.y < m.stopY || m.t > 11) m.y += c.speed * dt * (m.t > 11 ? 2 : 1.6); else m.x += Math.sin(m.t * 1.2) * 14 * dt; }
+    else if (m.k === 'mush' || m.k === 'golem') { if (m.y < m.stopY || m.t > 11) m.y += c.speed * dt * (m.t > 11 ? 2 : 1.6); else m.x += Math.sin(m.t * 1.2) * 14 * dt; }
     else { if (m.y < 130) m.y += c.speed * dt; m.x = W / 2 + Math.sin(m.t * .7) * 90; }
     m.f -= dt;
     if (m.f <= 0 && m.y > 20 && m.y < H * .6 && !G.u) {
-      m.f = c.fire * R(.9, 1.15); const s = c.shot * shotK(), a = aim(m.x, m.y);
-      if (m.k === 'bat') shot(m.x, m.y, a, s, 'ev');
-      else if (m.k === 'slime') { const n = 7, o = R(0, 1); for (let i = 0; i < n; i++) shot(m.x, m.y, o + i * TAU / n, s, 'eg'); }
-      else if (m.k === 'mush') for (let i = -1; i < 2; i++) shot(m.x, m.y, a + i * .26, s, 'er');
-      else { m.n = (m.n || 0) + 1; if (m.n % 2) for (let i = 0; i < 16; i++) shot(m.x, m.y, i * TAU / 16 + m.n * .2, s, 'eg'); else for (let i = -2; i < 3; i++) shot(m.x, m.y, a + i * .2, s * 1.3, 'er'); }
+      m.f = c.fire * R(.9, 1.15); const s = c.shot * shotK(), a = aim(m.x, m.y), q = Z().col;
+      if (m.k === 'bat') shot(m.x, m.y, a, s, q.bat);
+      else if (m.k === 'slime') { const n = 7, o = R(0, 1); for (let i = 0; i < n; i++) shot(m.x, m.y, o + i * TAU / n, s, q.slime); }
+      else if (m.k === 'mush') for (let i = -1; i < 2; i++) shot(m.x, m.y, a + i * .26, s, q.fan);
+      else if (m.k === 'golem') { m.n = (m.n || 0) + 1; if (m.n % 2) shot(m.x, m.y, a, s * .85, q.big, { r: 7, pop: 1.1, sp: s * .85, bits: 8 }); else for (let i = -2; i < 3; i++) shot(m.x, m.y, a + i * .24, s * 1.1, q.fan); }
+      else { m.n = (m.n || 0) + 1; if (m.n % 2) for (let i = 0; i < 16; i++) shot(m.x, m.y, i * TAU / 16 + m.n * .2, s, q.slime); else for (let i = -2; i < 3; i++) shot(m.x, m.y, a + i * .2, s * 1.3, q.fan); }
     }
   }
   G.mobs = G.mobs.filter(m => m.hp > 0 && m.y < H + 40);
@@ -106,17 +107,17 @@ function mobs(dt) {
 function hurt(m, d, quiet) {
   if (m.hp <= 0 || m.wait > 0) return; m.hp -= d; if (!quiet) { m.w = .06; sfx('hit'); }
   D.stats.dmg = (D.stats.dmg || 0) + d;
-  if (m.boss) { if (m.hp <= 0) bossDie(); return; }
+  if (m.boss) { if (m.hp <= 0) { if (BD(m).revive && !m.rev) revive(m); else bossDie(); } return; }
   if (m.hp <= 0) {
-    const c = CFG.mob[m.k]; G.kills++; G.score += c.score * (G.loop + 1); gauge(m.k === 'elite' ? 40 : CFG.ult.kill); sfx('kill');
-    burst(m.x, m.y, m.k === 'elite' ? 40 : 12, { bat: ['#b48ae8', '#fff', '#7e54c0'], slime: ['#b4f47a', '#fff', '#34a058'], mush: ['#ff7a5c', '#fff4d8', '#e03c4c'], elite: ['#b4f47a', '#fff', '#ffd23c'] }[m.k]); ring(m.x, m.y, m.k === 'elite' ? 90 : 34, '#fff', .3);
+    const c = CFG.mob[m.k]; G.kills++; G.score += Math.round(c.score * zoneMul()); gauge(m.k === 'elite' ? 40 : CFG.ult.kill); sfx('kill');
+    burst(m.x, m.y, m.k === 'elite' ? 40 : 12, { bat: ['#b48ae8', '#fff', '#7e54c0'], slime: ['#b4f47a', '#fff', '#34a058'], mush: ['#ff7a5c', '#fff4d8', '#e03c4c'], elite: ['#ffd23c', '#fff', '#b4f47a'], golem: ['#c8d8f0', '#fff', '#7088b8'] }[m.k]); if (Z().gim === 'dark' && m.k === 'slime' && Math.random() < .6) flame(m.x, m.y); ring(m.x, m.y, m.k === 'elite' ? 90 : 34, '#fff', .3);
     for (let i = 0; i < c.orb; i++) G.orbs.push({ x: m.x + R(-14, 14), y: m.y + R(-10, 10), vy: R(-60, -20), t: 0 });
     if (m.k === 'elite') { G.shake = .4; G.eb.forEach(b => b.dead = 1); }
   }
 }
 
 /* ---- 보스: 요정 여왕 ---- */
-function bossIn() { const hp = CFG.boss.hp * loopK(); G.boss = { boss: 1, x: W / 2, y: -90, hp, max: hp, t: 0, w: 0, st: 'in', pt: 0, n: 0, pat: null, burn: 0, rage: false, wait: 1, last: -1, r: 40 * sizeB(), t0: G.t }; say('요정 여왕', '숲의 주인이 깨어났어요', 2.4); sfx('warn'); }
+function bossIn() { const id = Z().boss, B = BOSS[id], hp = CFG.boss.hp * loopK() * B.hpK; G.boss = { boss: 1, id, x: W / 2, y: -90, hp, max: hp, t: 0, w: 0, st: 'in', pt: 0, n: 0, pat: null, burn: 0, rage: false, wait: 1, last: -1, r: 40 * sizeB(), t0: G.t }; say(B.n, B.d, 2.4); sfx('warn'); }
 const PAT = [
   { n: '나선', time: 4.2, every: .1, f: (b, i, s) => { const k = b.rage ? 3 : 2; for (let j = 0; j < k; j++) shot(b.x, b.y, i * .23 + j * TAU / k, s, 'eb'); if (b.rage && i % 2 === 0) shot(b.x, b.y, -i * .19, s * .85, 'ev'); } },
   { n: '부채', time: 3.4, every: .55, f: (b, i, s) => { const a = aim(b.x, b.y), n = b.rage ? 9 : 7; for (let j = 0; j < n; j++) shot(b.x, b.y, a + (j - (n - 1) / 2) * .17, s * 1.25, 'er'); if (b.rage) for (let j = 0; j < 2; j++) shot(b.x, b.y, a, s * (1.6 + j * .25), 'er'); } },
@@ -125,24 +126,26 @@ const PAT = [
   { n: '대구슬', time: 3, every: .85, f: (b, i, s) => { shot(b.x, b.y + 10, aim(b.x, b.y), s * .8, 'eB', { pop: 1.1, sp: s }); } },
 ];
 function boss(dt) {
-  const b = G.boss; if (!b) return; b.t += dt; b.w -= dt;
+  const b = G.boss; if (!b) return; const B = BD(b); b.t += dt; b.w -= dt;
   const s = CFG.boss.shot * shotK() * (b.rage ? CFG.boss.rageK : 1), by = 78 + 62 * sizeB();
   if (b.st === 'in') { b.y += (by - b.y) * Math.min(1, dt * 2.4); if (b.t > 2) { b.st = 'gap'; b.wait = 0; b.pt = .3; } return; }
-  if (b.burn > 0) { b.burn -= dt; hurt(b, CFG.breath.burn * dt * 5, 1); if (!G.boss) return; }
-  b.x = W / 2 + Math.sin(b.t * .55) * 80; b.y = by + Math.sin(b.t * 1.1) * 9;
-  if (!b.rage && b.hp < b.max * CFG.boss.rage) { b.rage = true; b.st = 'gap'; b.pt = 1.6; G.eb.forEach(e => e.dead = 1); G.shake = .6; ring(b.x, b.y, 260, '#ff5a4a', .8); say('여왕의 분노', '탄막이 거세져요', 1.8); sfx('boom'); return; }
+  if (b.st === 'ash') { b.pt -= dt; b.hp = b.max * B.revive * cl(1 - b.pt / 2.2, 0, 1); if (b.pt <= 0) { b.wait = 0; b.rage = true; b.st = 'gap'; b.pt = 1; ring(b.x, b.y, 260, '#6ad8ff', .8); G.shake = .5; say(B.rg[0], B.rg[1], 1.8); sfx('ult'); } return; }
+  if (b.burn > 0) { b.burn -= dt; hurt(b, CFG.breath.burn * dt * 5, 1); if (!G.boss || b.wait) return; }
+  if (diving(b, dt, by)) return;
+  b.x += (W / 2 + Math.sin(b.t * .55) * (B.sway || 80) - b.x) * Math.min(1, dt * 4); b.y += (by + Math.sin(b.t * 1.1) * 9 - b.y) * Math.min(1, dt * 6);
+  if (!b.rage && !B.revive && b.hp < b.max * CFG.boss.rage) { b.rage = true; b.st = 'gap'; b.pt = 1.6; G.eb.forEach(e => e.dead = 1); G.shake = .6; ring(b.x, b.y, 260, '#ff5a4a', .8); say(B.rg[0], B.rg[1], 1.8); sfx('boom'); return; }
   if (G.u) return;
   b.pt -= dt;
-  if (b.st === 'gap' && b.pt <= CFG.boss.warn && !b.pat) { let i; do i = Math.random() * PAT.length | 0; while (i === b.last); b.last = i; b.pat = PAT[i]; }
+  if (b.st === 'gap' && b.pt <= CFG.boss.warn && !b.pat) { let i; do i = Math.random() * B.pat.length | 0; while (i === b.last); b.last = i; b.pat = B.pat[i]; }
   if (b.st === 'gap' && b.pt <= 0) { b.st = 'fire'; b.pt = b.pat.time; b.n = 0; b.ft = 0; }
-  else if (b.st === 'fire') { b.ft -= dt; if (b.ft <= 0) { b.ft += b.pat.every; b.pat.f(b, b.n++, s); } if (b.pt <= 0) { b.st = 'gap'; b.pat = null; b.pt = CFG.boss.gap + CFG.boss.warn; } }
+  else if (b.st === 'fire') { b.ft -= dt; if (b.ft <= 0) { b.ft += typeof b.pat.every === 'function' ? b.pat.every(b) : b.pat.every; b.pat.f(b, b.n++, s); } if (b.pt <= 0) { b.st = 'gap'; b.pat = null; b.pt = CFG.boss.gap + CFG.boss.warn; } }
 }
 function bossDie() {
-  const b = G.boss; D.stats.bossT = G.t - b.t0; G.boss = null; G.score += CFG.boss.score * (G.loop + 1);
-  const fast = Math.round(Math.max(0, CFG.score.par - (G.t - b.t0)) * CFG.score.fast) * (G.loop + 1), clean = G.hits === (G.hit0 || 0) ? CFG.score.clean * (G.loop + 1) : 0; G.score += fast + clean; G.hit0 = G.hits;
+  const b = G.boss; D.stats.bossT = G.t - b.t0; G.boss = null; G.hz.length = 0; G.gust = null; G.score += Math.round(CFG.boss.score * zoneMul());
+  const fast = Math.round(Math.max(0, CFG.score.par - (G.t - b.t0)) * CFG.score.fast * zoneMul()), clean = G.hits === (G.hit0 || 0) ? Math.round(CFG.score.clean * zoneMul()) : 0; G.score += fast + clean; G.hit0 = G.hits;
   say(clean ? '완벽한 승리!' : '승리!', `빠른 처치 +${fast.toLocaleString()}${clean ? ` · 무피해 +${clean.toLocaleString()}` : ''}`, 1.8); G.eb.forEach(e => e.dead = 1); G.mobs.forEach(m => m.hp = 0); G.shake = .9; G.flash = .5; sfx('boom'); buzz(80);
-  for (let i = 0; i < 6; i++) { burst(b.x + R(-50, 50), b.y + R(-40, 40), 22, ['#ffb6ec', '#fff', '#ffd23c', '#8af0ea'], 220); ring(b.x + R(-30, 30), b.y + R(-30, 30), 80 + i * 26, i % 2 ? '#ffb6ec' : '#fff', .4 + i * .12); }
-  G.eggs = CFG.reward.eggs * CFG.reward.mult[Math.min(G.loop, CFG.reward.mult.length - 1)]; G.clear = 1.8; G.p.inv = 5; G.orbs.forEach(o => o.go = 1); G.pend = 0;
+  for (let i = 0; i < 6; i++) { burst(b.x + R(-50, 50), b.y + R(-40, 40), 22, BD(b).cols, 220); ring(b.x + R(-30, 30), b.y + R(-30, 30), 80 + i * 26, i % 2 ? '#ffb6ec' : '#fff', .4 + i * .12); }
+  G.last = b.id; G.eggs = (G.hard ? CFG.hard.eggs : 1) * CFG.reward.eggs * CFG.reward.mult[Math.min(G.loop, CFG.reward.mult.length - 1)]; G.clear = 1.8; G.p.inv = 5; G.orbs.forEach(o => o.go = 1); G.pend = 0;
 }
 
 /* ---- 초필살기: 천궁 폭우 ---- */
@@ -205,13 +208,13 @@ function ebul(dt) {
     b.t += dt;
     if (b.turn && b.t > b.turn) { const a = aim(b.x, b.y); b.vx = Math.cos(a) * b.sp; b.vy = Math.sin(a) * b.sp; b.turn = 0; } else if (b.turn) { b.vx *= 1 - dt * 1.2; b.vy *= 1 - dt * 1.2; }
     b.x += b.vx * dt; b.y += b.vy * dt;
-    if (b.pop && b.t > b.pop) { b.dead = 2; const o = R(0, 1); for (let i = 0; i < 12; i++) add.push([b.x, b.y, o + i * TAU / 12, b.sp]); }
+    if (b.pop && b.t > b.pop) { b.dead = 2; const o = R(0, 1); const n = b.bits || 12; for (let i = 0; i < n; i++) add.push([b.x, b.y, o + i * TAU / n, b.sp, b.g === 'es' ? 'ei' : 'eb']); }
     if (b.x < -12 || b.x > W + 12 || b.y < -30 || b.y > H + 12) { b.dead = 3; continue; }
     const d = Math.hypot(b.x - p.x, b.y - p.y);
     if (d < C.hitR * CFG.size.player + b.r) { if (hitP()) b.dead = 1; }
     else if (d < C.grazeR && !b.gz && p.inv <= 0) { b.gz = 1; G.graze++; G.score += 20; gauge(CFG.ult.graze); sfx('graze'); burst(p.x + (b.x - p.x) * .7, p.y + (b.y - p.y) * .7, 2, ['#fff', '#ffd23c'], 60); }
   }
-  G.eb = G.eb.filter(b => !b.dead); add.forEach(a => shot(a[0], a[1], a[2], a[3], 'eb'));
+  G.eb = G.eb.filter(b => !b.dead); add.forEach(a => shot(a[0], a[1], a[2], a[3], a[4]));
   if (p.inv <= 0) for (const m of G.mobs) if (Math.hypot(m.x - p.x, m.y - p.y) < m.r * .8 + C.hitR) { hitP(); break; }
 }
 function hitP() {
@@ -222,7 +225,7 @@ function hitP() {
 function wound() {
   const p = G.p; G.pend = 0; G.combo = 0; p.hp--; G.hits++; p.inv = CFG.player.inv; G.shake = .5; G.flash = .15; sfx('hurt'); buzz(120); burst(p.x, p.y, 24, ['#ff4a5e', '#ffcf7a', '#fff'], 180); ring(p.x, p.y, 70, '#ff4a5e', .4);
   G.eb.forEach(b => { if (Math.hypot(b.x - p.x, b.y - p.y) < 90) b.dead = 1; });
-  if (p.hp <= 0) { if (G.score > SAVE.best) SAVE.best = G.score; const keep = Math.floor(G.eggs * (1 - CFG.reward.breakRate)); SAVE.eggs += keep; save(); G.mode = 'dead'; setTimeout(() => UI.end(false, keep), 900); }
+  if (p.hp <= 0) { if (G.score > SAVE.best) SAVE.best = G.score; const keep = Math.floor(G.eggs * (1 - CFG.reward.breakRate)); SAVE.eggs += keep; save(); G.mode = 'dead'; const g = G; setTimeout(() => { if (g === G) UI.end(false, keep); }, 900); }
 }
 function orbs(dt) {
   const p = G.p, mg = CFG.xp.magnet * (1 + CFG.skill.magnet * (G.sk.magnet || 0));
@@ -232,7 +235,7 @@ function orbs(dt) {
     if (d < 14) { o.dead = 1; G.score += 10; sfx('orb'); if (!(G.clear > 0)) { G.xp += CFG.xp.orb; } }
   }
   G.orbs = G.orbs.filter(o => !o.dead && o.y < H + 10);
-  if (G.xp >= need() && !G.u && !(G.pend > 0) && !(G.clear > 0)) levelUp();
+  if (G.xp >= need() && !(G.boss && G.boss.dive) && !G.u && !(G.pend > 0) && !(G.clear > 0)) levelUp();
 }
 function levelUp() {
   G.xp -= need(); const a = stage(); G.lv++; const b = stage(); sfx('lv'); ring(G.p.x, G.p.y, 130, '#ffd23c', .6); burst(G.p.x, G.p.y, 26, ['#ffd23c', '#fff', '#7affb0'], 200); G.p.inv = Math.max(G.p.inv, .8);
@@ -242,8 +245,8 @@ function levelUp() {
   G.mode = 'pick'; UI.pick(pick);
 }
 function choose(k) { if (G.mode !== 'pick') return; if (k === 'heal') G.p.hp++; else if (k === 'shield') G.p.shield++; else G.sk[k] = (G.sk[k] || 0) + 1; G.mode = 'play'; G.p.inv = Math.max(G.p.inv, .8); UI.hide(); }
-function goOn() { G.loop++; G.wt = 0; G.elite = false; G.spawnT = 1.5; G.clear = 0; G.p.inv = 2; G.mode = 'play'; UI.hide(); say(`더 깊은 숲 · ${G.loop + 1}단계`, '적이 더 강해져요'); }
-function goHome() { SAVE.eggs += G.eggs; if (G.score > SAVE.best) SAVE.best = G.score; save(); G.mode = 'home'; UI.end(true, G.eggs); }
+function goOn() { G.loop++; G.wt = 0; G.elite = false; G.spawnT = 1.5; G.clear = 0; G.p.inv = 2; G.mode = 'play'; UI.hide(); G.eb.length = 0; G.hz.length = 0; G.pb.length = 0; G.dark = 0; G.flash = .45; G.zt = { wind: 4, ice: 2, lava: 2, flame: 3 }; say(`${G.loop + 1}구역 · ${Z().n}`, Z().d, 2.6); }
+function goHome() { if (G.loop + 1 >= CFG.loop.max && !G.boss) { G.all = 1; SAVE.open = 1; } SAVE.eggs += G.eggs; if (G.score > SAVE.best) SAVE.best = G.score; save(); G.mode = 'home'; UI.end(true, G.eggs); }
 
 function step(dt) {
   G.bgy += dt * (G.boss ? 26 : 44); G.shake = Math.max(0, G.shake - dt); G.flash = Math.max(0, G.flash - dt); if (G.banner && (G.banner.t -= dt) <= 0) G.banner = null;
@@ -253,11 +256,11 @@ function step(dt) {
   if (G.pend > 0) { G.pend -= dt; if (G.pend <= 0) { wound(); if (G.mode !== 'play') return; } dt *= CFG.ult.slow; }
   G.t += dt; if (D.bot) D.bot(dt);
   if (G.u && G.u.t < CFG.ult.cutin) { ult(dt); return; }
-  ult(dt); player(dt); mobs(dt); boss(dt); pbul(dt); ebul(dt); if (G.mode !== 'play') return; orbs(dt); if (G.mode !== 'play') return;
+  ult(dt); player(dt); gimmick(dt); mobs(dt); boss(dt); pbul(dt); ebul(dt); if (G.mode !== 'play') return; orbs(dt); if (G.mode !== 'play') return;
   if (G.clear > 0) { G.clear -= dt; if (G.clear <= 0) { G.clear = 0; if (G.loop + 1 >= CFG.loop.max) goHome(); else { G.mode = 'choice'; UI.choice(); } } return; }
   if (!G.boss) {
     G.wt += dt; G.spawnT -= dt; const p = G.wt / CFG.wave.time;
-    if (G.wt < CFG.wave.time) { if (G.spawnT <= 0) { G.spawnT = CFG.wave.gap + (CFG.wave.gapMin - CFG.wave.gap) * p; if (!G.mobs.some(m => m.k === 'elite') || Math.random() < .5) spawn(); } if (!G.elite && G.wt > CFG.wave.eliteAt) { G.elite = true; mob('elite', W / 2, -40, { f: 2 }); say('거대 슬라임', '강적이 나타났어요', 1.6); sfx('warn'); } }
+    if (G.wt < CFG.wave.time) { if (G.spawnT <= 0) { G.spawnT = CFG.wave.gap + (CFG.wave.gapMin - CFG.wave.gap) * p; if (!G.mobs.some(m => m.k === 'elite') || Math.random() < .5) spawn(); } if (!G.elite && G.wt > CFG.wave.eliteAt) { G.elite = true; mob('elite', W / 2, -40, { f: 2 }); say(Z().elite, '강적이 나타났어요', 1.6); sfx('warn'); } }
     else if (!G.mobs.length || G.wt > CFG.wave.time + 7) bossIn();
   }
 }

@@ -152,6 +152,14 @@
       "fire": 2.5,
       "shot": 112
     },
+    "golem": {
+      "hp": 135,
+      "speed": 40,
+      "orb": 3,
+      "score": 300,
+      "fire": 2.7,
+      "shot": 104
+    },
     "elite": {
       "hp": 900,
       "speed": 40,
@@ -169,6 +177,29 @@
     "gap": 0.9,
     "warn": 0.7,
     "score": 10000
+  },
+  "zone": {
+    "windEvery": 9,
+    "windTime": 2.4,
+    "windForce": 46,
+    "iceEvery": 3.3,
+    "iceWarn": 0.85,
+    "iceSpeed": 400,
+    "lavaEvery": 3.2,
+    "lavaWarn": 1.1,
+    "lavaTime": 0.5,
+    "lavaR": 30,
+    "darkRate": 0.045,
+    "darkMin": 88,
+    "darkMax": 380,
+    "flameHeal": 0.45,
+    "flameEvery": 6.5
+  },
+  "hard": {
+    "hp": 1.6,
+    "shot": 1.25,
+    "score": 1.5,
+    "eggs": 2
   },
   "loop": {
     "hp": 0.7,

@@ -1,8 +1,8 @@
 import re,json,subprocess,os
-F=['cfg','art','game','job','rank','draw','ui'];out={}
+F=['cfg','art','game','job','zone','rank','draw','ui'];out={}
 for i,f in enumerate(F):
     s=open(f'src/{f}.js',encoding='utf8').read();s='\n'.join(l.strip() for l in s.split('\n') if l.strip() and not re.fullmatch(r'/\*.*\*/',l.strip()))
-    n='abcdefg'[i]+'.js';open(n,'w',encoding='utf8').write(s);subprocess.run(['node','--check',n],check=True);out[n]=s
+    n='abcdefgh'[i]+'.js';open(n,'w',encoding='utf8').write(s);subprocess.run(['node','--check',n],check=True);out[n]=s
 h=open('src/index.html',encoding='utf8').read();ver=re.search(r"VER = '(.*?)'",out['a.js'])[1]
 json.dump({'v':ver},open('version.json','w'))
 cfg=json.loads(subprocess.check_output(['node','-e',"window={};eval(require('fs').readFileSync('src/cfg.js','utf8')+';console.log(JSON.stringify(window.CFG))')"]))

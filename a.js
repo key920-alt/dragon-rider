@@ -1,5 +1,5 @@
 'use strict';
-const VER = '2026-12-29c';
+const VER = '2026-12-29d';
 window.CFG = {
 size: { player: 1, boss: 1, mob: 1 },
 player: { hearts: 3, hitR: 3, grazeR: 20, inv: 1.6, drag: 1.15 },
@@ -25,9 +25,12 @@ mob: {
 bat:   { hp: 32,  speed: 78, orb: 1, score: 100, fire: 2.6, shot: 118 },
 slime: { hp: 70,  speed: 40, orb: 2, score: 180, fire: 3.0, shot: 92 },
 mush:  { hp: 105, speed: 46, orb: 3, score: 260, fire: 2.5, shot: 112 },
+golem: { hp: 135, speed: 40, orb: 3, score: 300, fire: 2.7, shot: 104 },
 elite: { hp: 900, speed: 40, orb: 12, score: 2000, fire: 1.7, shot: 100 }
 },
 boss: { hp: 3300, rage: 0.5, shot: 105, rageK: 1.2, gap: 0.9, warn: 0.7, score: 10000 },
+zone: { windEvery: 9, windTime: 2.4, windForce: 46, iceEvery: 3.3, iceWarn: 0.85, iceSpeed: 400, lavaEvery: 3.2, lavaWarn: 1.1, lavaTime: 0.5, lavaR: 30, darkRate: 0.045, darkMin: 88, darkMax: 380, flameHeal: 0.45, flameEvery: 6.5 },
+hard: { hp: 1.6, shot: 1.25, score: 1.5, eggs: 2 },
 loop: { hp: 0.7, shot: 0.2, max: 4 },
 score: { par: 60, fast: 150, clean: 5000 },
 reward: { eggs: 3, mult: [1, 2, 4, 8], breakRate: 0.5 }

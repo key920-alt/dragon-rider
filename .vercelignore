@@ -1,0 +1,8 @@
+src
+tools
+dist
+play
+build.py
+*.py
+*.sh
+README.md

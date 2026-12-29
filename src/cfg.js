@@ -1,6 +1,6 @@
 'use strict';
 /* 기본값. config.json 이 같은 키·같은 타입만 덮어쓴다 */
-const VER = '2026-12-29b';
+const VER = '2026-12-29c';
 window.CFG = {
   size: { player: 1, boss: 1, mob: 1 },
   player: { hearts: 3, hitR: 3, grazeR: 20, inv: 1.6, drag: 1.15 },
@@ -30,6 +30,7 @@ window.CFG = {
   },
   boss: { hp: 3300, rage: 0.5, shot: 105, rageK: 1.2, gap: 0.9, warn: 0.7, score: 10000 },
   loop: { hp: 0.7, shot: 0.2, max: 4 },
+  score: { par: 60, fast: 150, clean: 5000 },
   reward: { eggs: 3, mult: [1, 2, 4, 8], breakRate: 0.5 }
 };
 function cfgMerge(d, s, p) {

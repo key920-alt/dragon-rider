@@ -175,6 +175,11 @@
     "shot": 0.2,
     "max": 4
   },
+  "score": {
+    "par": 60,
+    "fast": 150,
+    "clean": 5000
+  },
   "reward": {
     "eggs": 3,
     "mult": [

@@ -2,6 +2,7 @@ src
 tools
 dist
 play
+docs
 build.py
 *.py
 *.sh

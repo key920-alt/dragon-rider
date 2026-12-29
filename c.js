@@ -128,7 +128,9 @@ if (b.st === 'gap' && b.pt <= 0) { b.st = 'fire'; b.pt = b.pat.time; b.n = 0; b.
 else if (b.st === 'fire') { b.ft -= dt; if (b.ft <= 0) { b.ft += b.pat.every; b.pat.f(b, b.n++, s); } if (b.pt <= 0) { b.st = 'gap'; b.pat = null; b.pt = CFG.boss.gap + CFG.boss.warn; } }
 }
 function bossDie() {
-const b = G.boss; D.stats.bossT = G.t - b.t0; G.boss = null; G.score += CFG.boss.score * (G.loop + 1); G.eb.forEach(e => e.dead = 1); G.mobs.forEach(m => m.hp = 0); G.shake = .9; G.flash = .5; sfx('boom'); buzz(80);
+const b = G.boss; D.stats.bossT = G.t - b.t0; G.boss = null; G.score += CFG.boss.score * (G.loop + 1);
+const fast = Math.round(Math.max(0, CFG.score.par - (G.t - b.t0)) * CFG.score.fast) * (G.loop + 1), clean = G.hits === (G.hit0 || 0) ? CFG.score.clean * (G.loop + 1) : 0; G.score += fast + clean; G.hit0 = G.hits;
+say(clean ? '완벽한 승리!' : '승리!', `빠른 처치 +${fast.toLocaleString()}${clean ? ` · 무피해 +${clean.toLocaleString()}` : ''}`, 1.8); G.eb.forEach(e => e.dead = 1); G.mobs.forEach(m => m.hp = 0); G.shake = .9; G.flash = .5; sfx('boom'); buzz(80);
 for (let i = 0; i < 6; i++) { burst(b.x + R(-50, 50), b.y + R(-40, 40), 22, ['#ffb6ec', '#fff', '#ffd23c', '#8af0ea'], 220); ring(b.x + R(-30, 30), b.y + R(-30, 30), 80 + i * 26, i % 2 ? '#ffb6ec' : '#fff', .4 + i * .12); }
 G.eggs = CFG.reward.eggs * CFG.reward.mult[Math.min(G.loop, CFG.reward.mult.length - 1)]; G.clear = 1.8; G.p.inv = 5; G.orbs.forEach(o => o.go = 1); G.pend = 0;
 }

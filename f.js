@@ -1,60 +1,82 @@
 'use strict';
-const $ = s => document.querySelector(s), ov = $('#ov');
-const UI = {
-show(h) { ov.innerHTML = h; ov.hidden = false; }, hide() { ov.hidden = true; ov.innerHTML = ''; },
-title() {
-G = window.G = Object.assign(fresh('title'), { bgy: G.bgy || 0 }); UI.demo = 0;
-const i = JK.indexOf(SAVE.job), own = UI.own(), sw = (l, n, k) => `<div class="sw"><span>${k === 'hair' ? '머리' : '옷'}</span>${l.map((c, j) => `<button data-${k}="${j}" aria-label="${n[j]}" class="${SAVE[k] === j ? 'on' : ''}" style="--c:${c}"></button>`).join('')}</div>`;
-UI.show(`<div class="top"><h1><img src="${ART.logo}" alt="InnerPeace"></h1><strong>드래곤라이더</strong></div>
-<button class="arr l" data-m="-1" aria-label="이전 직업">‹</button><button class="arr r" data-m="1" aria-label="다음 직업">›</button>
-<div class="bot" id="panel"><div class="tabs">${JK.map((k, j) => `<button data-job="${k}" class="${i === j ? 'on' : ''}" style="--c:${JOBS[k].c}">${JOBS[k].n}</button>`).join('')}</div>
-<p>${J().d}<br>초필살기 <b>${J().ult}</b></p>${sw(HAIRS, HAIRN, 'hair')}${sw(CLOTHS, CLOTHN, 'cloth')}
-${own ? '<button class="go" data-a="start">출발하기</button>' : `<button class="go" data-a="buy">알 ${CFG.unlock.cost[i]}개로 열기</button>`}
-<div class="rec"><span>최고 점수 <b>${SAVE.best.toLocaleString()}</b></span><span>모은 알 <b>${SAVE.eggs}</b></span></div></div>`);
-UI.place();
-},
-own() { return CFG.unlock.all || SAVE.job === 'archer' || !!SAVE.own[SAVE.job]; },
-place() { const g = cv.getBoundingClientRect(), a = $('#panel'); if (!a) return; const k = H / g.height, y1 = (a.getBoundingClientRect().top - g.top) * k, y0 = ($('.top').getBoundingClientRect().bottom - g.top) * k, p = G.p; p.x = p.tx = W / 2; p.y = p.ty = y1 - 46; p.br = 1e9; p.inv = -1; UI.y0 = y0; UI.dummy(); },
-dummy() { G.mobs = [{ k: 'slime', x: W / 2, x0: W / 2, y: UI.y0 + 26, hp: 1e9, max: 1e9, t: 0, r: 15, w: 0, burn: 0, f: 1e9 }]; },
-preview(dt) {
-UI.demo += dt; G.t += dt; G.bgy += dt * 40; const q = UI.demo % 7.5; G.lv = q < 2.5 ? 1 : q < 5 ? 3 : 8; const m = G.mobs[0]; m.t += dt; m.w -= dt; m.x = W / 2 + Math.sin(G.t * 1.3) * 26; m.hp = m.max;
-for (const f of G.fx) { f.t -= dt; if (!f.ring) { f.x += f.vx * dt; f.y += f.vy * dt; } } G.fx = G.fx.filter(f => f.t > 0); player(dt); pbul(dt); G.pb = G.pb.filter(b => b.y > UI.y0 - 20 || b.sw);
-},
-pick(l) { UI.show(`<div class="mid"><h2>레벨 ${G.lv}</h2><p>스킬을 하나 고르세요</p>${l.map(k => { const s = SK[k], n = G.sk[k] || 0; return `<button class="card" data-k="${k}"><i>${s.i}</i><span><b>${s.n}</b><em>${s.d(n)}</em></span><u>${s.m < 9 ? (n ? 'Lv.' + (n + 1) : '새로움') : ''}</u></button>`; }).join('')}</div>`); UI.at = performance.now(); },
-choice() { const n = CFG.reward.eggs * CFG.reward.mult[Math.min(G.loop + 1, CFG.reward.mult.length - 1)], k = Math.floor(G.eggs * (1 - CFG.reward.breakRate)); UI.show(`<div class="mid"><h2>요정 여왕을 이겼어요</h2><div class="egg"><img src="${ART.egg}" alt="">×${G.eggs}</div><button class="card" data-a="home"><i>🏠</i><span><b>귀환하기</b><em>알 ${G.eggs}개를 가지고 돌아가요</em></span></button><button class="card hot" data-a="on"><i>🐉</i><span><b>더 깊이 들어가기</b><em>또 이기면 알 ${n}개, 쓰러지면 ${k}개만 남아요</em></span></button></div>`); UI.at = performance.now(); },
-end(ok, n) { UI.show(`<div class="mid"><h2>${ok ? '무사히 돌아왔어요' : '용이 지쳐 떨어졌어요'}</h2><div class="egg"><img src="${ART.egg}" alt="">×${n}</div><div class="res"><span>점수<b>${G.score.toLocaleString()}</b></span><span>최고 점수<b>${SAVE.best.toLocaleString()}</b></span><span>레벨<b>${G.lv}</b></span><span>처치<b>${G.kills}</b></span><span>스친 탄환<b>${G.graze}</b></span><span>위기 탈출<b>${G.saves}</b></span></div><button class="go" data-a="start">다시 하기</button><button class="sub" data-a="title">처음 화면</button></div>`); UI.at = performance.now(); },
-pause() { UI.show(`<div class="mid"><h2>잠깐 멈췄어요</h2><button class="go" data-a="resume">계속하기</button><button class="sub" data-a="mute">${SAVE.mute ? '소리 켜기' : '소리 끄기'}</button><button class="sub" data-a="title">그만하기</button></div>`); }
-};
-ov.addEventListener('click', e => {
-const b = e.target.closest('button'); if (!b) return; if (performance.now() - (UI.at || 0) < 350) return; audio();
-if (b.dataset.k) return choose(b.dataset.k);
-const d = b.dataset; if (d.job || d.m || d.hair || d.cloth) { if (d.job) SAVE.job = d.job; if (d.m) SAVE.job = JK[(JK.indexOf(SAVE.job) + +d.m + 4) % 4]; if (d.hair) SAVE.hair = +d.hair; if (d.cloth) SAVE.cloth = +d.cloth; save(); UI.title(); return; }
-const a = b.dataset.a; if (a === 'buy') { const c = CFG.unlock.cost[JK.indexOf(SAVE.job)]; if (SAVE.eggs >= c) { SAVE.eggs -= c; SAVE.own[SAVE.job] = 1; save(); UI.title(); } else b.textContent = `알이 ${c - SAVE.eggs}개 모자라요`; return; }
-if (a === 'start') { UI.hide(); start(); } else if (a === 'title') UI.title(); else if (a === 'home') goHome(); else if (a === 'on') goOn(); else if (a === 'resume') { G.mode = 'play'; G.p.inv = Math.max(G.p.inv, .8); UI.hide(); } else if (a === 'mute') { SAVE.mute = !SAVE.mute; save(); UI.pause(); }
-});
-let sx = null; ov.addEventListener('pointerdown', e => { sx = G.mode === 'title' ? e.clientX : null; }); ov.addEventListener('pointerup', e => { if (sx === null || G.mode !== 'title') return; const d = e.clientX - sx; sx = null; if (Math.abs(d) > 45) { SAVE.job = JK[(JK.indexOf(SAVE.job) + (d < 0 ? 1 : 3)) % 4]; save(); UI.title(); UI.at = performance.now(); } });
-function audio() { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (AC && AC.state === 'suspended') AC.resume(); }
-const pause = () => { if (G.mode === 'play') { G.mode = 'pause'; UI.pause(); } };
-let ptr = null; const keys = {};
-const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
-cv.addEventListener('pointerdown', e => { e.preventDefault(); audio(); if (G.mode !== 'play') return; const [X, Y] = pos(e), q = ULTP(); if (Math.hypot(X - q.x, Y - q.y) < q.r + 12) { useUlt(); return; } if (X > W - 42 && Y < 42) { pause(); return; } if (!ptr) { ptr = { id: e.pointerId, x: X, y: Y }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } });
-cv.addEventListener('pointermove', e => { if (!ptr || e.pointerId !== ptr.id) return; const [X, Y] = pos(e), p = G.p, k = CFG.player.drag; if (p && G.mode === 'play') { p.tx = cl(p.tx + (X - ptr.x) * k, 14, W - 14); p.ty = cl(p.ty + (Y - ptr.y) * k, 60, H - 30); } ptr.x = X; ptr.y = Y; });
-for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, e => { if (ptr && e.pointerId === ptr.id) ptr = null; });
-document.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('touchmove', e => { if (!e.target.closest('#ov')) e.preventDefault(); }, { passive: false });
-addEventListener('keydown', e => { keys[e.key] = 1; if (e.key === ' ' && G.mode === 'play') { e.preventDefault(); useUlt(); } if (e.key === 'Escape') pause(); }); addEventListener('keyup', e => { keys[e.key] = 0; });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else cfgLoad(); });
-function fit() { const vw = innerWidth, vh = innerHeight, a = cl(vh / vw, 1.5, 2.2); H = Math.round(W * a); const w = Math.min(vw, vh / a); const z = $('#game'); z.style.width = w + 'px'; z.style.height = w * a + 'px'; SC = cl(Math.round(w * (devicePixelRatio || 1) / W), 2, 3); cv.width = W * SC; cv.height = H * SC; z.style.setProperty('--u', w / 360 + 'px'); }
-addEventListener('resize', () => { fit(); if (G.mode === 'title') UI.place(); });
-let last = 0;
-function loop(t) {
-requestAnimationFrame(loop); const dt = Math.min(.034, (t - last) / 1000 || 0); last = t; if (window.HOLD) return;
-if (G.p && G.mode === 'play') { const v = 250 * dt, p = G.p; if (keys.ArrowLeft) p.tx -= v; if (keys.ArrowRight) p.tx += v; if (keys.ArrowUp) p.ty -= v; if (keys.ArrowDown) p.ty += v; p.tx = cl(p.tx, 14, W - 14); p.ty = cl(p.ty, 60, H - 30); }
-if (G.mode === 'title') { if (G.mobs.length) UI.preview(dt); } else if (!['pause', 'pick', 'choice'].includes(G.mode)) step(dt);
-draw(); if (G.p && G.mode === 'play') { x.fillStyle = '#fff'; x.globalAlpha = .85; x.fillRect(W - 28, 13, 4, 15); x.fillRect(W - 20, 13, 4, 15); x.globalAlpha = 1; }
+const FT = z => `800 ${z}px "Pretendard","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif`;
+function tx(s, X, Y, z, c = '#fff', al = 'left', sw = 3) { x.font = FT(z); x.textAlign = al; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = sw; x.strokeStyle = '#0a1226'; x.strokeText(s, X, Y); x.fillStyle = c; x.fillText(s, X, Y); }
+const FLY = Array.from({ length: 26 }, () => ({ x: Math.random() * W, y: Math.random(), s: R(.6, 1.6), p: R(0, 6), c: Math.random() < .6 ? '#5affc8' : '#c8a0ff' }));
+const ULTP = () => ({ x: W - 46, y: H - 56, r: 34 });
+function bgDraw() {
+const im = IMG.bg, h = im.height * 2, o = (G.bgy || 0) % h; for (let y = o - h; y < H; y += h) x.drawImage(im, 0, Math.round(y * SC) / SC, W, h);
+if (G.loop) { x.fillStyle = ['', 'rgba(90,20,120,.22)', 'rgba(140,20,40,.24)', 'rgba(10,0,20,.45)'][Math.min(3, G.loop)]; x.fillRect(0, 0, W, H); }
+const t = performance.now() / 1000; for (const f of FLY) { const a = .35 + .35 * Math.sin(t * 2 + f.p), Y = ((f.y * H + (G.bgy || 0) * f.s * .9) % (H + 10)) - 5; x.globalAlpha = a; x.fillStyle = f.c; x.fillRect(f.x + Math.sin(t + f.p) * 8, Y, 2, 2); } x.globalAlpha = 1;
 }
-(async () => {
-await cfgLoad(); setInterval(cfgLoad, 60000);
-await Promise.all(Object.keys(ART).map(k => new Promise(r => { const i = new Image(); i.onload = () => { IMG[k] = i; if (k !== 'bg' && k !== 'logo') { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); WHT[k] = c; } r(); }; i.src = ART[k]; })));
-buildGlow(); jobGlow(); if (!JOBS[SAVE.job]) SAVE.job = 'archer'; SAVE.own = SAVE.own || {}; fit(); UI.title(); window.READY = true; requestAnimationFrame(loop);
-})();
+function drawPlayer(X, Y, k = 1, still) {
+const t = performance.now() / 1000, p = G.p, st = p ? stage() : 0, f = 'dragon' + [0, 1, 2, 3][(t * 7 | 0) % 4], s = k * CFG.size.player;
+if (st >= 4) { x.globalCompositeOperation = 'lighter'; glow(GLOW['h_' + jid()], X, Y, 1.7 + Math.sin(t * 8) * .15); x.globalCompositeOperation = 'source-over'; }
+if (!still && p.inv > 0 && !G.u && !(G.clear > 0) && (t * 16 | 0) % 2) x.globalAlpha = .45;
+spr(f, X, Y, s); { const r = rider(), w = r.width * .82 * s, h = r.height * .82 * s; x.drawImage(r, Math.round((X - .6 * s - w / 2) * SC) / SC, Math.round((Y - 2.2 * s - h / 2) * SC) / SC, w, h); } x.globalAlpha = 1;
+}
+function draw() {
+x.setTransform(SC, 0, 0, SC, 0, 0); x.imageSmoothingEnabled = false; const T = performance.now() / 1000;
+const sh = G.shake > 0 && G.mode !== 'pick' ? G.shake * 12 : 0; if (sh) x.translate(R(-sh, sh), R(-sh, sh));
+bgDraw();
+const p = G.p, u = G.u;
+for (const o of G.orbs) glow(GLOW.orb, o.x, o.y);
+for (const m of G.mobs) { const el = m.k === 'elite', n = (el ? 'slime' : m.k) + ((m.t * 7 | 0) % 2), k = (el ? 2 : 1) * CFG.size.mob, Y = m.y + Math.sin(m.t * 5) * 2; if (m.burn > 0) glow(GLOW.fire[2], m.x, Y, 1.5 * k); spr(n, m.x, Y, k, m.w > 0); if (el || m.hp < m.max) { const w = el ? 60 : 24; x.fillStyle = '#0a1226'; x.fillRect(m.x - w / 2 - 1, Y - 24 * k - 1, w + 2, 4); x.fillStyle = '#ff5a8a'; x.fillRect(m.x - w / 2, Y - 24 * k, w * Math.max(0, m.hp / m.max), 2); } }
+const b = G.boss;
+if (G.combo > 4 && G.sk.combo) tx(G.combo + ' 연타', G.p.x, G.p.y + 52, 12, '#ffc84a', 'center');
+if (b) {
+const k = sizeB(), r = 66 * k, c = b.rage ? '#ff5a4a' : '#ff6ad8'; x.save(); x.translate(b.x, b.y); x.rotate(T * .5); x.strokeStyle = c; x.globalAlpha = .55; x.lineWidth = 1.5; for (const q of [1, .92]) { x.beginPath(); x.arc(0, 0, r * q, 0, TAU); x.stroke(); } for (const o of [0, Math.PI / 3]) { x.beginPath(); for (let i = 0; i < 3; i++) x.lineTo(Math.cos(o + i * TAU / 3) * r * .92, Math.sin(o + i * TAU / 3) * r * .92); x.closePath(); x.stroke(); } x.restore();
+spr('queen' + (b.rage ? 'R' : '') + [0, 1, 2, 1][(T * (b.rage ? 9 : 6) | 0) % 4], b.x, b.y, k, b.w > 0 && (T * 20 | 0) % 2);
+if (b.pat && b.st === 'gap') { const q = 1 - b.pt / CFG.boss.warn; x.globalCompositeOperation = 'lighter'; for (const s of [-1, 1]) glow(b.rage ? GLOW.er : GLOW.eb, b.x + s * 33 * k, b.y - 20 * k, k * (.8 + q * 2)); x.globalCompositeOperation = 'source-over'; }
+}
+for (const q of G.pb) {
+const g = GLOW[q.g], a = q.vx || q.vy > 0 ? Math.atan2(q.vy, q.vx) + Math.PI / 2 : 0, z = (q.z || 1) * (q.g === 'a2' ? 1.25 : 1), aa = q.sw && q.back ? T * 22 : a;
+if (q.sw && q.g !== 's0') { x.globalAlpha = .22; glow(g, q.x - q.vx * .045, q.y - q.vy * .045, z, aa); x.globalAlpha = .45; glow(g, q.x - q.vx * .022, q.y - q.vy * .022, z, aa); x.globalAlpha = 1; }
+glow(g, q.x, q.y, z, aa);
+}
+for (const f of G.fx) {
+const q = f.t / f.T;
+if (f.ring) { x.globalAlpha = q; x.strokeStyle = f.c; x.lineWidth = 1 + q * 3; x.beginPath(); x.arc(f.x, f.y, f.r * (1 - q * q), 0, TAU); x.stroke(); }
+else if (f.bolt) { x.globalAlpha = q; for (const [c, l] of [['#b46aff', 4], ['#fff', 1.5]]) { x.strokeStyle = c; x.lineWidth = l; x.beginPath(); x.moveTo(f.x, f.y); for (let i = 1; i < 5; i++) x.lineTo(f.x + (f.x2 - f.x) * i / 5 + R(-7, 7), f.y + (f.y2 - f.y) * i / 5 + R(-7, 7)); x.lineTo(f.x2, f.y2); x.stroke(); } }
+else if (f.fire) { x.globalAlpha = Math.min(1, q * 2); glow(GLOW.fire[Math.min(3, (1 - q) * 4 | 0)], f.x, f.y, f.z * (.35 + (1 - q) * 1.1)); }
+else { x.globalAlpha = Math.min(1, q * 1.6); x.fillStyle = f.c; x.fillRect(f.x - f.z / 2, f.y - f.z / 2, f.z, f.z); }
+} x.globalAlpha = 1;
+if (G.mode !== 'dead') {
+drawPlayer(p.x, p.y);
+const orb = (G.sk.blade || 0) + (G.sk.orbit || 0); for (let i = 0; i < orb; i++) { const a = G.t * 3.4 + i * TAU / orb, X = p.x + Math.cos(a) * 48, Y = p.y + Math.sin(a) * 48; if (G.sk.orbit) { glow(GLOW.s1, X, Y, .8, a + Math.PI); continue; } x.save(); x.translate(X, Y); x.rotate(a + G.t * 9); x.fillStyle = '#a0ffd0'; x.beginPath(); x.moveTo(-9, 0); x.quadraticCurveTo(0, -9, 9, 0); x.quadraticCurveTo(0, -3, -9, 0); x.fill(); x.restore(); }
+if (p.shield) { x.strokeStyle = '#7ae0ff'; x.globalAlpha = .6 + .3 * Math.sin(T * 6); x.lineWidth = 2; x.beginPath(); x.arc(p.x, p.y, 44, 0, TAU); x.stroke(); x.globalAlpha = 1; }
+}
+for (const e of G.eb) glow(GLOW[e.g], e.x, e.y);
+if (G.mode !== 'dead') { x.fillStyle = '#0a1226'; x.beginPath(); x.arc(p.x, p.y, 4.5, 0, TAU); x.fill(); x.fillStyle = G.pend > 0 ? '#ff4a5e' : '#fff'; x.beginPath(); x.arc(p.x, p.y, 3, 0, TAU); x.fill(); }
+for (const t of G.txt) { x.globalAlpha = Math.min(1, t.t * 2.5); tx(t.s, t.x, t.y, t.z, t.c, 'center'); } x.globalAlpha = 1;
+if (u) drawUlt(u, T);
+if (G.pend > 0) { x.fillStyle = 'rgba(120,0,20,.38)'; x.fillRect(-20, -20, W + 40, H + 40); tx('지금 필살기!', W / 2, H * .42, 26, '#ffd23c', 'center', 6); }
+if (G.flash > 0) { x.globalAlpha = Math.min(.8, G.flash * 2); x.fillStyle = '#fff'; x.fillRect(-20, -20, W + 40, H + 40); x.globalAlpha = 1; }
+x.setTransform(SC, 0, 0, SC, 0, 0); if (G.mode !== 'title') hud(T);
+}
+function drawUlt(u, T) {
+const c = CFG.ult;
+if (u.t < c.cutin) {
+const q = u.t / c.cutin, e = 1 - (1 - Math.min(1, q * 3)) ** 3, y = H * .4; x.fillStyle = `rgba(4,8,24,${.7 * e})`; x.fillRect(-20, -20, W + 40, H + 40);
+x.save(); x.beginPath(); x.moveTo(-20, y - 80 * e + 24); x.lineTo(W + 20, y - 80 * e - 24); x.lineTo(W + 20, y + 80 * e - 24); x.lineTo(-20, y + 80 * e + 24); x.clip();
+const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, J().bg[0]); g.addColorStop(1, J().bg[1]); x.fillStyle = g; x.fillRect(-20, 0, W + 40, H);
+x.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 16; i++) x.fillRect(((i * 97 - T * 1400) % 460 + 460) % 460 - 60, y - 90 + i * 12, 70, 2);
+drawPlayer(W * .3 + q * 26, y + 8, 3, true); x.restore(); tx(J().ult, W - 16 - q * 10, y + 44, 38, '#fff', 'right', 8); return;
+}
+const q = (u.t - c.cutin) / (c.time - c.cutin); x.fillStyle = 'rgba(4,20,24,.35)'; x.fillRect(-20, -20, W + 40, H + 40); x.globalCompositeOperation = 'lighter';
+UDRAW[jid()](T, q);
+x.globalAlpha = .25 + .15 * Math.sin(T * 40); x.fillStyle = J().c; const w = 60 + q * 200; x.fillRect(G.p.x - w / 2, 0, w, H); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; drawPlayer(G.p.x, G.p.y, 1, true);
+}
+const HEART = ['.OO.OO.', 'ORROLRO', 'ORRRRRO', '.ORRRO.', '..ORO..', '...O...'];
+function hud(T) {
+const p = G.p;
+for (let i = 0; i < CFG.player.hearts; i++) HEART.forEach((r, y) => [...r].forEach((c, j) => { if (c === '.') return; x.fillStyle = c === 'O' ? '#0a1226' : i < p.hp ? (c === 'L' ? '#fff' : '#ff4a5e') : '#4a4658'; x.fillRect(12 + i * 26 + j * 3, 12 + y * 3, 3, 3); }));
+tx(G.score.toLocaleString(), W - 48, 21, 18, '#fff', 'right');
+if (G.eggs) { x.drawImage(IMG.egg, 12, 34, 14, 20); tx('×' + G.eggs, 29, 45, 12, '#ffd89a'); }
+const b = G.boss; if (b) { tx('요정 여왕', W / 2, 46, 13, '#fff', 'center'); x.fillStyle = '#0a1226'; x.fillRect(54, 56, 252, 8); x.fillStyle = b.rage ? '#ff5a3c' : '#ff5a9a'; x.fillRect(56, 58, 248 * Math.max(0, b.hp / b.max), 4); x.fillStyle = '#fff'; x.fillRect(56 + 248 * CFG.boss.rage, 56, 1, 8); }
+else if (G.wt < CFG.wave.time) { x.fillStyle = '#0a1226'; x.fillRect(110, 18, 116, 6); x.fillStyle = '#c88aff'; x.fillRect(111, 19, 114 * G.wt / CFG.wave.time, 4); }
+tx('Lv.' + G.lv, 12, H - 32, 14); x.fillStyle = '#0a1226'; x.fillRect(12, H - 21, 244, 8); x.fillStyle = '#6cf0ff'; x.fillRect(14, H - 19, 240 * Math.min(1, G.xp / need()), 4);
+const q = ULTP(), on = G.ult >= 1, pd = G.pend > 0, r = q.r * (pd ? 1.18 + .06 * Math.sin(T * 40) : 1); x.globalAlpha = p.x > W - 110 && p.y > H - 130 && !pd ? .45 : 1;
+x.fillStyle = '#0a1226'; x.beginPath(); x.arc(q.x, q.y, r, 0, TAU); x.fill(); x.strokeStyle = '#ffd23c'; x.lineWidth = 5; x.beginPath(); x.arc(q.x, q.y, r - 5, -Math.PI / 2, -Math.PI / 2 + TAU * (G.ult >= CFG.ult.max ? 1 : G.g / CFG.ult.need)); x.stroke();
+x.fillStyle = on ? (pd ? '#ffb020' : '#e8482a') : '#3a3f55'; x.beginPath(); x.arc(q.x, q.y, r - 10, 0, TAU); x.fill(); tx('필살', q.x, q.y, 15, on ? '#fff' : '#8a90a8', 'center'); x.fillStyle = on ? '#ffd23c' : '#5a6078'; x.beginPath(); x.arc(q.x + 24, q.y - 26, 11, 0, TAU); x.fill(); x.font = FT(14); x.fillStyle = '#0a1226'; x.textAlign = 'center'; x.fillText(G.ult, q.x + 24, q.y - 25); x.globalAlpha = 1;
+const n = G.banner; if (n && !G.u && !(G.pend > 0)) { const a = Math.min(1, n.t * 3, (n.T - n.t) * 5); x.globalAlpha = a; const y = H * .4; x.fillStyle = 'rgba(8,14,34,.72)'; x.fillRect(0, y - 32, W, 64); tx(n.a, W / 2, y - 9, 25, '#ffd23c', 'center', 5); tx(n.b, W / 2, y + 18, 13, '#dfe8ff', 'center'); x.globalAlpha = 1; }
+}

@@ -59,8 +59,15 @@ function drawHz(T) {
   if (G.gust && G.gust.w <= 0) { x.fillStyle = 'rgba(220,244,255,.35)'; for (let i = 0; i < 34; i++) { const s = 500 + i * 37 % 300, X = ((i * 97 + T * s) % (W + 120)) - 60; x.fillRect(G.gust.d > 0 ? X : W - X, (i * 61.7) % H, 34 + i % 4 * 10, 2); } }
   for (const h of G.hz) {
     if (h.k === 'ice') { x.fillStyle = `rgba(150,210,255,${.12 + .12 * Math.sin(T * 26)})`; x.fillRect(h.x - 9, 0, 18, H); tx('!', h.x, 88, 20, '#c8f4ff', 'center'); }
-    else { const q = Math.min(1, h.t / h.warn), c = h.cols ? '224,138,255' : '255,140,50'; if (!h.on) { x.fillStyle = `rgba(${c},${.15 + q * .3})`; x.beginPath(); x.arc(h.x, h.y, h.r * q, 0, TAU); x.fill(); x.strokeStyle = `rgba(${c},.95)`; x.lineWidth = 2; x.beginPath(); x.arc(h.x, h.y, h.r, 0, TAU); x.stroke(); }
-      else { const k = 1 - (h.t - h.warn) / CFG.zone.lavaTime; x.globalAlpha = Math.max(0, Math.min(1, k * 2)); const C = h.cols ? ['#6a28c0', '#b46aff', '#fff'] : ['#c8302a', '#ff8a2a', '#fff2a0']; C.forEach((q, i) => { const w = h.r * (1 - i * .3); x.fillStyle = q; x.beginPath(); x.ellipse(h.x, h.y, w, w * .8, 0, 0, TAU); x.fill(); x.fillRect(h.x - w * .75, h.y - 90 * k - 30, w * 1.5, 90 * k + 30); }); x.globalAlpha = 1; } }
+    else if (!h.on) { /* 예고: 흰 테두리 + 빨간 깜빡임. 안쪽 원이 다 차면 터진다 */
+      const q = Math.min(1, h.t / h.warn), hot = h.warn - h.t < .35, bl = Math.sin(h.t * (hot ? 46 : 20)) > 0;
+      x.fillStyle = `rgba(20,0,8,.55)`; x.beginPath(); x.arc(h.x, h.y, h.r, 0, TAU); x.fill();
+      x.fillStyle = hot && bl ? 'rgba(255,240,240,.85)' : `rgba(255,30,60,${bl ? .75 : .5})`; x.beginPath(); x.arc(h.x, h.y, h.r * q, 0, TAU); x.fill();
+      x.strokeStyle = '#300010'; x.lineWidth = 5; x.beginPath(); x.arc(h.x, h.y, h.r, 0, TAU); x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.stroke();
+    } else { /* 폭발: 맞는 범위(원) 안에서만 그린다 */
+      const k = Math.max(0, 1 - (h.t - h.warn) / CFG.zone.lavaTime), C = h.cols ? ['#6a28c0', '#b46aff', '#f0d8ff', '#fff'] : ['#c8202a', '#ff7a2a', '#ffd23c', '#fff'];
+      x.globalAlpha = .35 + .65 * k; C.forEach((q, i) => { x.fillStyle = q; x.beginPath(); x.arc(h.x, h.y, h.r * (1 - i * .24) * (.8 + .2 * k), 0, TAU); x.fill(); }); x.globalAlpha = 1; x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.beginPath(); x.arc(h.x, h.y, h.r, 0, TAU); x.stroke();
+    }
   }
 }
 function drawUlt(u, T) {

@@ -28,6 +28,7 @@ if (G.gust) { const g = G.gust; if (g.w > 0) g.w -= dt; else { g.t -= dt; p.tx =
 for (const h of G.hz) {
 h.t += dt;
 if (h.k === 'ice' && h.t >= h.warn) { shot(h.x, -10, Math.PI / 2, C.iceSpeed * shotK(), 'es', { r: 6, ice: 1 }); h.dead = 1; }
+if (h.k === 'pillar' && !h.beep && h.t >= h.warn - .35) { h.beep = 1; sfx('warn'); }
 if (h.k === 'pillar' && h.t >= h.warn) { if (!h.on) { h.on = 1; sfx('boom'); G.shake = Math.max(G.shake, .12); burst(h.x, h.y, 10, h.cols || ['#ffd23c', '#ff7a2a', '#fff'], 160); if (h.burst) for (let i = 0; i < h.burst; i++) shot(h.x, h.y, i * TAU / h.burst, CFG.boss.shot * .8, 'eb'); } if (Math.hypot(h.x - p.x, h.y - p.y) < h.r - 5) hitP(); if (h.t > h.warn + C.lavaTime) h.dead = 1; }
 }
 G.hz = G.hz.filter(h => !h.dead);

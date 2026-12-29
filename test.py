@@ -16,13 +16,14 @@ window.mkbot=(skill)=>{let tm=0,gx=180,gy=500,pd=false;return dt=>{const p=G.p;
   if(G.dark>.3)for(const f of G.flames){const q=Math.hypot(f.x-X,f.y-Y);c-=Math.max(0,300-q)*.12;}
   if(c<best){best=c;gx=X;gy=Y;}}
  gx+=(Math.random()-.5)*skill.err;gy+=(Math.random()-.5)*skill.err;}};
-window.sim=(skill,loops)=>{UI.hide();DBG.stats={};start();DBG.bot=mkbot(skill);const log={lvAt:{},bossT:[],stage:{},zh:[0,0,0,0],bh:[0,0,0,0],pats:{}};let ph=0;let n=0,maxeb=0,ls=0;
- while(n++<60*60*12){step(1/60);if(!isFinite(G.p.x+G.score))throw 'NaN';maxeb=Math.max(maxeb,G.eb.length);if(G.hits>ph){log[G.boss?'bh':'zh'][Math.min(3,G.loop)]+=G.hits-ph;if(G.boss&&G.boss.pat){const k=G.boss.id+':'+G.boss.pat.n;log.pats[k]=(log.pats[k]||0)+1;}ph=G.hits;}if(!log.lvAt[G.lv])log.lvAt[G.lv]=Math.round(G.t);
+window.sim=(skill,loops)=>{UI.hide();DBG.stats={};start();DBG.bot=mkbot(skill);const log={lvAt:{},bossT:[],zh:[0,0,0,0],bh:[0,0,0,0],pats:{}};let ph=0;let n=0,maxeb=0,ls=0;
+ while(n++<60*60*25){step(1/60);if(!isFinite(G.p.x+G.score))throw 'NaN';maxeb=Math.max(maxeb,G.eb.length);if(G.hits>ph){log[G.boss?'bh':'zh'][G.loop%4]+=G.hits-ph;if(G.boss&&G.boss.pat){const k=G.boss.id+':'+G.boss.pat.n;log.pats[k]=(log.pats[k]||0)+1;}ph=G.hits;}if(!log.lvAt[G.lv])log.lvAt[G.lv]=Math.round(G.t);
   if(DBG.stats.bossT){log.bossT.push(Math.round(DBG.stats.bossT));DBG.stats.bossT=0;}
   if(G.mode=='pick'){choose(document.querySelectorAll('#ov [data-k]')[Math.random()*document.querySelectorAll('#ov [data-k]').length|0].dataset.k);}
-  if(G.mode=='choice'){if(G.loop+1<loops)goOn();else{goHome();break;}}
+  if(G.mode=='ending'){G.mode='play';nextStage();}
+  if(G.loop>=loops){log.done=1;break;}
   if(G.mode=='dead'||G.mode=='home')break;}
- DBG.bot=null;return {end:G.mode,loop:G.loop,boss:!!G.boss,t:Math.round(G.t),lv:G.lv,hits:G.hits,ults:G.ults,saves:G.saves,graze:G.graze,kills:G.kills,maxeb,score:G.score,...log};};
+ DBG.bot=null;G.mode='dead';return {end:log.done?'home':'dead',stage:stageName(),loop:G.loop,boss:!!G.boss,t:Math.round(G.t),lv:G.lv,hits:G.hits,ults:G.ults,saves:G.saves,graze:G.graze,kills:G.kills,maxeb,score:G.score,...log};};
 """
 async def main():
     async with async_playwright() as p:

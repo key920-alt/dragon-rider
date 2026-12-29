@@ -36,15 +36,6 @@
     ],
     "auraWave": 0.35
   },
-  "unlock": {
-    "all": true,
-    "cost": [
-      0,
-      15,
-      30,
-      45
-    ]
-  },
   "job": {
     "archer": {
       "dmg": 10,
@@ -122,10 +113,11 @@
     "combo": 0.18
   },
   "wave": {
-    "time": 50,
+    "time": 25,
     "gap": 2.3,
     "gapMin": 1.25,
-    "eliteAt": 27
+    "eliteAt": 4,
+    "wait": 14
   },
   "mob": {
     "bat": {
@@ -195,30 +187,19 @@
     "flameHeal": 0.45,
     "flameEvery": 6.5
   },
-  "hard": {
-    "hp": 1.6,
-    "shot": 1.25,
-    "score": 1.5,
-    "eggs": 2
-  },
   "loop": {
     "hp": 0.7,
     "shot": 0.2,
-    "max": 4
+    "shotMax": 2.2,
+    "mulMax": 5,
+    "heal": 1,
+    "dense": 0.3,
+    "denseMax": 3
   },
   "score": {
+    "stage": 1000,
     "par": 60,
     "fast": 150,
     "clean": 5000
-  },
-  "reward": {
-    "eggs": 3,
-    "mult": [
-      1,
-      2,
-      4,
-      8
-    ],
-    "breakRate": 0.5
   }
 }

@@ -4,7 +4,7 @@ const cv = document.getElementById('cv'), x = cv.getContext('2d');
 const IMG = {}, WHT = {};
 const TAU = Math.PI * 2, R = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => v < a ? a : v > b ? b : v;
 const store = { get() { try { return JSON.parse(localStorage.getItem('dragonsky') || '{}'); } catch (e) { return {}; } }, set(o) { try { localStorage.setItem('dragonsky', JSON.stringify(o)); } catch (e) {} } };
-const SAVE = Object.assign({ eggs: 0, best: 0, job: 'archer', hair: 0, cloth: 0, own: {}, mute: false }, store.get());
+const SAVE = Object.assign({ best: 0, stage: '', job: 'archer', hair: 0, cloth: 0, mute: false }, store.get());
 const save = () => store.set(SAVE);
 const GLOW = {};
 function mk(w, h, f) { const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; const g = c.getContext('2d'); g.scale(2, 2); f(g, w, h); return { c, w, h }; }
@@ -49,27 +49,28 @@ let G = window.G = { mode: 'title', t: 0 };
 const D = window.DBG = { god: false, bot: null, stats: {} };
 const sizeB = () => CFG.size.boss;
 function fresh(mode) {
-return { mode, job: SAVE.job, combo: 0, comboT: 0, t: 0, hard: !!(SAVE.open && SAVE.hard), hz: [], gust: null, dark: 0, flames: [], zt: { wind: 4, ice: 2, lava: 2, flame: 4 }, run: 0, loop: 0, wt: 0, spawnT: 1.2, elite: false, score: 0, kills: 0, hits: 0, ults: 0, saves: 0, graze: 0,
+return { mode, job: SAVE.job, combo: 0, comboT: 0, t: 0, sub: 1, hz: [], gust: null, dark: 0, flames: [], zt: { wind: 4, ice: 2, lava: 2, flame: 4 }, run: 0, loop: 0, wt: 0, spawnT: 1.2, elite: false, score: 0, kills: 0, hits: 0, ults: 0, saves: 0, graze: 0,
 p: { x: W / 2, y: H * .78, tx: W / 2, ty: H * .78, hp: CFG.player.hearts, inv: 1, shield: 0, fire: 0, br: 1.5, brOn: 0, brT: 0, vx: 0, hom: 0 },
-lv: 1, xp: 0, sk: {}, ult: CFG.ult.start, g: 0, u: null, pend: 0, eggs: 0,
+lv: 1, xp: 0, sk: {}, ult: CFG.ult.start, g: 0, u: null, pend: 0,
 mobs: [], eb: [], pb: [], orbs: [], fx: [], txt: [], boss: null, shake: 0, flash: 0, bgy: 0, banner: null };
 }
 function start() {
 G = window.G = fresh('play');
-say('1구역 · ' + Z().n, G.hard ? '어려움 난이도예요' : Z().d);
+say('1-1 · ' + Z().n, Z().d);
 }
 const say = (a, b, t = 2.2) => G.banner = { a, b, t, T: t };
 const stage = () => { let s = 0; CFG.weapon.levels.forEach((l, i) => { if (G.lv >= l) s = i; }); return s; };
 const need = () => CFG.xp.base + CFG.xp.grow * (G.lv - 1);
-const loopK = () => (1 + CFG.loop.hp * G.loop) * (G.hard ? CFG.hard.hp : 1), shotK = () => (1 + CFG.loop.shot * G.loop) * (G.hard ? CFG.hard.shot : 1);
+const loopK = () => 1 + CFG.loop.hp * G.loop, shotK = () => Math.min(CFG.loop.shotMax, 1 + CFG.loop.shot * G.loop);
 const atk = () => JC().dmg * (1 + CFG.skill.atk * (G.sk.atk || 0));
+const dense = () => Math.min(CFG.loop.denseMax, 1 + CFG.loop.dense * Math.max(0, G.loop - ZONES.length + 1));
 function gauge(v) { if (G.u || G.ult >= CFG.ult.max) return; G.g += v; if (G.g >= CFG.ult.need) { G.g -= CFG.ult.need; G.ult++; if (G.ult >= CFG.ult.max) G.g = 0; sfx('lv'); pop(G.p.x, G.p.y - 40, '필살기 충전!', '#ffd23c'); } }
 const pop = (X, Y, s, c = '#fff', z = 11) => { if (G.txt.length < 40) G.txt.push({ x: X, y: Y, s, c, z, t: .8 }); };
 function burst(X, Y, n, cols, sp = 120) { for (let i = 0; i < n && G.fx.length < 320; i++) { const a = R(0, TAU), v = R(.3, 1) * sp; G.fx.push({ x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: R(.25, .6), T: .6, c: cols[i % cols.length], z: R(1.5, 4) }); } }
 function ring(X, Y, r, c, t = .4) { G.fx.push({ ring: 1, x: X, y: Y, r, c, t, T: t }); }
 function mob(k, X, Y, o = {}) { const c = CFG.mob[k]; G.mobs.push(Object.assign({ k, x: X, y: Y, x0: X, hp: c.hp * loopK(), max: c.hp * loopK(), t: 0, f: R(.6, c.fire), r: k === 'elite' ? 30 : k === 'golem' ? 18 : 15, w: 0, burn: 0 }, o)); }
 function spawn() {
-const p = G.wt / CFG.wave.time, q = Math.random();
+const p = waveP(), q = Math.random();
 if (p < .16 || q < .38) { const n = p < .16 ? 4 : 5, side = Math.random() < .5 ? 1 : -1, c = R(90, W - 90); for (let i = 0; i < n; i++) mob('bat', c, -20 - i * 30, { side, amp: 60 }); }
 else if (q < .7) { const n = p < .5 ? 2 : 3; for (let i = 0; i < n; i++) mob('slime', W * (i + 1) / (n + 1) + R(-14, 14), -24 - i * 16); }
 else { const n = p < .55 ? 1 : 2; for (let i = 0; i < n; i++) mob(Z().heavy, n === 1 ? R(70, W - 70) : 80 + i * 200, -28, { stopY: R(90, 170) }); if (p > .4) for (let i = 0; i < 3; i++) mob('bat', R(60, W - 60), -60 - i * 26, { side: i % 2 ? 1 : -1, amp: 40 }); }
@@ -86,7 +87,7 @@ else if (m.k === 'mush' || m.k === 'golem') { if (m.y < m.stopY || m.t > 11) m.y
 else { if (m.y < 130) m.y += c.speed * dt; m.x = W / 2 + Math.sin(m.t * .7) * 90; }
 m.f -= dt;
 if (m.f <= 0 && m.y > 20 && m.y < H * .6 && !G.u) {
-m.f = c.fire * R(.9, 1.15); const s = c.shot * shotK(), a = aim(m.x, m.y), q = Z().col;
+m.f = c.fire * R(.9, 1.15) / dense(); const s = c.shot * shotK(), a = aim(m.x, m.y), q = Z().col;
 if (m.k === 'bat') shot(m.x, m.y, a, s, q.bat);
 else if (m.k === 'slime') { const n = 7, o = R(0, 1); for (let i = 0; i < n; i++) shot(m.x, m.y, o + i * TAU / n, s, q.slime); }
 else if (m.k === 'mush') for (let i = -1; i < 2; i++) shot(m.x, m.y, a + i * .26, s, q.fan);
@@ -128,14 +129,14 @@ if (G.u) return;
 b.pt -= dt;
 if (b.st === 'gap' && b.pt <= CFG.boss.warn && !b.pat) { let i; do i = Math.random() * B.pat.length | 0; while (i === b.last); b.last = i; b.pat = B.pat[i]; }
 if (b.st === 'gap' && b.pt <= 0) { b.st = 'fire'; b.pt = b.pat.time; b.n = 0; b.ft = 0; }
-else if (b.st === 'fire') { b.ft -= dt; if (b.ft <= 0) { b.ft += typeof b.pat.every === 'function' ? b.pat.every(b) : b.pat.every; b.pat.f(b, b.n++, s); } if (b.pt <= 0) { b.st = 'gap'; b.pat = null; b.pt = CFG.boss.gap + CFG.boss.warn; } }
+else if (b.st === 'fire') { b.ft -= dt; if (b.ft <= 0) { b.ft += (typeof b.pat.every === 'function' ? b.pat.every(b) : b.pat.every) / (b.pat.slow ? 1 : Math.sqrt(dense())); b.pat.f(b, b.n++, s); } if (b.pt <= 0) { b.st = 'gap'; b.pat = null; b.pt = CFG.boss.gap / dense() + CFG.boss.warn; } }
 }
 function bossDie() {
 const b = G.boss; D.stats.bossT = G.t - b.t0; G.boss = null; G.hz.length = 0; G.gust = null; G.score += Math.round(CFG.boss.score * zoneMul());
 const fast = Math.round(Math.max(0, CFG.score.par - (G.t - b.t0)) * CFG.score.fast * zoneMul()), clean = G.hits === (G.hit0 || 0) ? Math.round(CFG.score.clean * zoneMul()) : 0; G.score += fast + clean; G.hit0 = G.hits;
 say(clean ? '완벽한 승리!' : '승리!', `빠른 처치 +${fast.toLocaleString()}${clean ? ` · 무피해 +${clean.toLocaleString()}` : ''}`, 1.8); G.eb.forEach(e => e.dead = 1); G.mobs.forEach(m => m.hp = 0); G.shake = .9; G.flash = .5; sfx('boom'); buzz(80);
 for (let i = 0; i < 6; i++) { burst(b.x + R(-50, 50), b.y + R(-40, 40), 22, BD(b).cols, 220); ring(b.x + R(-30, 30), b.y + R(-30, 30), 80 + i * 26, i % 2 ? '#ffb6ec' : '#fff', .4 + i * .12); }
-G.last = b.id; G.eggs = (G.hard ? CFG.hard.eggs : 1) * CFG.reward.eggs * CFG.reward.mult[Math.min(G.loop, CFG.reward.mult.length - 1)]; G.clear = 1.8; G.p.inv = 5; G.orbs.forEach(o => o.go = 1); G.pend = 0;
+G.clear = 1.8; G.p.inv = 5; G.orbs.forEach(o => o.go = 1); G.pend = 0;
 }
 function useUlt() {
 if (G.mode !== 'play' || G.u || G.ult < 1 || G.clear > 0) return false;
@@ -208,17 +209,18 @@ const p = G.p; if (p.inv > 0 || G.u || G.pend > 0 || G.clear > 0) return false; 
 if (p.shield > 0) { p.shield--; p.inv = 1; ring(p.x, p.y, 60, '#7ae0ff', .4); sfx('graze'); return true; }
 if (G.ult >= 1) { G.pend = CFG.ult.saveT; sfx('warn'); buzz(20); } else wound(); return true;
 }
+function record() { if (G.score > SAVE.best) SAVE.best = G.score; if (stageNo() > (SAVE.top || 0)) { SAVE.top = stageNo(); SAVE.stage = stageName(); } save(); }
 function wound() {
 const p = G.p; G.pend = 0; G.combo = 0; p.hp--; G.hits++; p.inv = CFG.player.inv; G.shake = .5; G.flash = .15; sfx('hurt'); buzz(120); burst(p.x, p.y, 24, ['#ff4a5e', '#ffcf7a', '#fff'], 180); ring(p.x, p.y, 70, '#ff4a5e', .4);
 G.eb.forEach(b => { if (Math.hypot(b.x - p.x, b.y - p.y) < 90) b.dead = 1; });
-if (p.hp <= 0) { if (G.score > SAVE.best) SAVE.best = G.score; const keep = Math.floor(G.eggs * (1 - CFG.reward.breakRate)); SAVE.eggs += keep; save(); G.mode = 'dead'; const g = G; setTimeout(() => { if (g === G) UI.end(false, keep); }, 900); }
+if (p.hp <= 0) { record(); G.mode = 'dead'; const g = G; setTimeout(() => { if (g === G) UI.end(); }, 900); }
 }
 function orbs(dt) {
 const p = G.p, mg = CFG.xp.magnet * (1 + CFG.skill.magnet * (G.sk.magnet || 0));
 for (const o of G.orbs) {
 o.t += dt; const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < mg) o.go = 1;
 if (o.go) { const v = 260 + o.t * 120; o.x += (p.x - o.x) / d * v * dt; o.y += (p.y - o.y) / d * v * dt; } else { o.vy += (62 - o.vy) * dt * 2; o.y += o.vy * dt; }
-if (d < 14) { o.dead = 1; G.score += 10; sfx('orb'); if (!(G.clear > 0)) { G.xp += CFG.xp.orb; } }
+if (d < 14) { o.dead = 1; G.score += 10; sfx('orb'); G.xp += CFG.xp.orb; }
 }
 G.orbs = G.orbs.filter(o => !o.dead && o.y < H + 10);
 if (G.xp >= need() && !(G.boss && G.boss.dive) && !G.u && !(G.pend > 0) && !(G.clear > 0)) levelUp();
@@ -228,11 +230,19 @@ G.xp -= need(); const a = stage(); G.lv++; const b = stage(); sfx('lv'); ring(G.
 if (b > a) { say(J().st[b], J().sd[b], 1.6); return; }
 const pool = Object.keys(SK).filter(k => (!SK[k].job || SK[k].job === G.job) && (G.sk[k] || 0) < SK[k].m && !(k === 'heal' && G.p.hp >= CFG.player.hearts) && !(k === 'shield' && G.p.shield > 0)), pick = [];
 while (pick.length < 3 && pool.length) pick.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
+if (!pick.length) { G.score += 3000; pop(G.p.x, G.p.y - 44, '+3,000', '#ffd23c', 15); return; }
 G.mode = 'pick'; UI.pick(pick);
 }
 function choose(k) { if (G.mode !== 'pick') return; if (k === 'heal') G.p.hp++; else if (k === 'shield') G.p.shield++; else G.sk[k] = (G.sk[k] || 0) + 1; G.mode = 'play'; G.p.inv = Math.max(G.p.inv, .8); UI.hide(); }
-function goOn() { G.loop++; G.wt = 0; G.elite = false; G.spawnT = 1.5; G.clear = 0; G.p.inv = 2; G.mode = 'play'; UI.hide(); G.eb.length = 0; G.hz.length = 0; G.pb.length = 0; G.dark = 0; G.flash = .45; G.zt = { wind: 4, ice: 2, lava: 2, flame: 3 }; say(`${G.loop + 1}구역 · ${Z().n}`, Z().d, 2.6); }
-function goHome() { if (G.loop + 1 >= CFG.loop.max && !G.boss) { G.all = 1; SAVE.open = 1; } SAVE.eggs += G.eggs; if (G.score > SAVE.best) SAVE.best = G.score; save(); G.mode = 'home'; UI.end(true, G.eggs); }
+const roundNo = () => Math.floor(G.loop / ZONES.length) + 1, stageName = () => (roundNo() > 1 ? roundNo() + '회차 ' : '') + (G.loop % ZONES.length + 1) + '-' + G.sub, stageNo = () => G.loop * 3 + G.sub, waveP = () => Math.min(1, ((G.sub - 1) * CFG.wave.time + Math.min(G.wt, CFG.wave.time)) / (CFG.wave.time * 2));
+function nextStage() {
+G.wt = 0; G.elite = false; G.spawnT = 1.6;
+if (G.sub < 3) { G.sub++; G.score += Math.round(CFG.score.stage * zoneMul()); sfx('lv'); say(G.sub === 3 ? `${stageName()} · 보스` : `${stageName()} · ${Z().n}`, G.sub === 3 ? '보스가 다가와요' : '강적이 나타나요', 1.8); return; }
+if (G.loop % ZONES.length === ZONES.length - 1 && !G.won) { G.won = roundNo(); G.mode = 'ending'; sfx('lv'); UI.ending(); return; }
+G.won = 0; G.loop++; G.sub = 1; G.eb.length = 0; G.hz.length = 0; G.flames.length = 0; G.dark = 0; G.flash = .45; G.p.inv = 2.5; G.zt = { wind: 4, ice: 2, lava: 2, flame: 3 };
+if (G.p.hp < CFG.player.hearts) { G.p.hp = Math.min(CFG.player.hearts, G.p.hp + CFG.loop.heal); pop(G.p.x, G.p.y - 44, '하트 회복!', '#ff8a9a', 15); }
+say(`${stageName()} · ${Z().n}`, G.loop >= ZONES.length ? '적이 더 강해졌어요' : Z().d, 2.6);
+}
 function step(dt) {
 G.bgy += dt * (G.boss ? 26 : 44); G.shake = Math.max(0, G.shake - dt); G.flash = Math.max(0, G.flash - dt); if (G.banner && (G.banner.t -= dt) <= 0) G.banner = null;
 for (const f of G.fx) { f.t -= dt; if (!f.ring) { f.x += f.vx * dt; f.y += f.vy * dt; if (!f.fire) { f.vx *= .96; f.vy *= .96; } } } G.fx = G.fx.filter(f => f.t > 0);
@@ -242,10 +252,11 @@ if (G.pend > 0) { G.pend -= dt; if (G.pend <= 0) { wound(); if (G.mode !== 'play
 G.t += dt; if (D.bot) D.bot(dt);
 if (G.u && G.u.t < CFG.ult.cutin) { ult(dt); return; }
 ult(dt); player(dt); gimmick(dt); mobs(dt); boss(dt); pbul(dt); ebul(dt); if (G.mode !== 'play') return; orbs(dt); if (G.mode !== 'play') return;
-if (G.clear > 0) { G.clear -= dt; if (G.clear <= 0) { G.clear = 0; if (G.loop + 1 >= CFG.loop.max) goHome(); else { G.mode = 'choice'; UI.choice(); } } return; }
+if (G.clear > 0) { G.clear -= dt; if (G.clear <= 0) { G.clear = 0; nextStage(); } return; }
 if (!G.boss) {
-G.wt += dt; G.spawnT -= dt; const p = G.wt / CFG.wave.time;
-if (G.wt < CFG.wave.time) { if (G.spawnT <= 0) { G.spawnT = CFG.wave.gap + (CFG.wave.gapMin - CFG.wave.gap) * p; if (!G.mobs.some(m => m.k === 'elite') || Math.random() < .5) spawn(); } if (!G.elite && G.wt > CFG.wave.eliteAt) { G.elite = true; mob('elite', W / 2, -40, { f: 2 }); say(Z().elite, '강적이 나타났어요', 1.6); sfx('warn'); } }
-else if (!G.mobs.length || G.wt > CFG.wave.time + 7) bossIn();
+G.wt += dt; G.spawnT -= dt; const p = waveP(), T = CFG.wave.time, el = G.mobs.some(m => m.k === 'elite');
+if (G.sub === 3) { if (G.wt > 2.4 && (!G.mobs.length || G.wt > 6)) bossIn(); }
+else if (G.wt < T) { if (G.spawnT <= 0) { G.spawnT = CFG.wave.gap + (CFG.wave.gapMin - CFG.wave.gap) * p; if (!el || Math.random() < .5) spawn(); } if (G.sub === 2 && !G.elite && G.wt > CFG.wave.eliteAt) { G.elite = true; mob('elite', W / 2, -40, { f: 2 }); say(Z().elite, '강적이 나타났어요', 1.6); sfx('warn'); } }
+else if (!G.mobs.length || G.wt > T + (el ? CFG.wave.wait : 5)) nextStage();
 }
 }

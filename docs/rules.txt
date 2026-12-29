@@ -10,7 +10,7 @@
       "j": { ".validate": "newData.isString() && newData.val().matches(/^(archer|mage|sword|fighter)$/)" },
       "h": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
       "c": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
-      "l": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4" },
+      "l": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99" },
       "d": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3600" },
       "t": { ".validate": "newData.val() === now" },
       "$other": { ".validate": false }

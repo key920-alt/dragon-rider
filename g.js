@@ -5,7 +5,7 @@ const FLY = Array.from({ length: 26 }, () => ({ x: Math.random() * W, y: Math.ra
 const ULTP = () => ({ x: W - 46, y: H - 56, r: 34 });
 function bgDraw() {
 const z = Z(), im = IMG[z.bg], h = im.height * 2, o = (G.bgy || 0) % h; for (let y = o - h; y < H; y += h) x.drawImage(im, 0, Math.round(y * SC) / SC, W, h);
-if (G.hard) { x.fillStyle = 'rgba(90,0,30,.2)'; x.fillRect(0, 0, W, H); }
+if (G.loop >= ZONES.length) { x.fillStyle = 'rgba(90,0,30,.2)'; x.fillRect(0, 0, W, H); }
 const t = performance.now() / 1000; for (const f of FLY) { const a = .35 + .35 * Math.sin(t * 2 + f.p), q = (f.y * H + (G.bgy || 0) * f.s * (z.snow ? 2.2 : z.ember ? -.7 : .9)) % (H + 10), Y = (q + H + 10) % (H + 10) - 5; x.globalAlpha = z.snow ? .75 : a; x.fillStyle = z.fly[f.c === '#5affc8' ? 0 : 1]; x.fillRect(f.x + Math.sin(t + f.p) * 8, Y, 2, 2); } x.globalAlpha = 1;
 }
 function drawPlayer(X, Y, k = 1, still) {
@@ -81,9 +81,9 @@ function hud(T) {
 const p = G.p;
 for (let i = 0; i < CFG.player.hearts; i++) HEART.forEach((r, y) => [...r].forEach((c, j) => { if (c === '.') return; x.fillStyle = c === 'O' ? '#0a1226' : i < p.hp ? (c === 'L' ? '#fff' : '#ff4a5e') : '#4a4658'; x.fillRect(12 + i * 26 + j * 3, 12 + y * 3, 3, 3); }));
 tx(G.score.toLocaleString(), W - 48, 21, 18, '#fff', 'right');
-if (G.eggs) { x.drawImage(IMG.egg, 12, 34, 14, 20); tx('×' + G.eggs, 29, 45, 12, '#ffd89a'); }
+tx(stageName(), 13, 45, 15, '#ffd23c');
 const b = G.boss; if (b) { tx(BD(b).n, W / 2, 46, 13, '#fff', 'center'); x.fillStyle = '#0a1226'; x.fillRect(54, 56, 252, 8); x.fillStyle = b.rage ? '#ff5a3c' : '#ff5a9a'; x.fillRect(56, 58, 248 * Math.max(0, b.hp / b.max), 4); if (!BD(b).revive) { x.fillStyle = '#fff'; x.fillRect(56 + 248 * CFG.boss.rage, 56, 1, 8); } }
-else if (G.wt < CFG.wave.time) { x.fillStyle = '#0a1226'; x.fillRect(110, 18, 116, 6); x.fillStyle = '#c88aff'; x.fillRect(111, 19, 114 * G.wt / CFG.wave.time, 4); }
+else if (G.sub < 3) { x.fillStyle = '#0a1226'; x.fillRect(110, 18, 116, 6); x.fillStyle = '#c88aff'; x.fillRect(111, 19, 114 * Math.min(1, G.wt / CFG.wave.time), 4); }
 if (G.dark > .55) tx('불꽃을 찾으세요', W / 2, H - 60, 14, '#ffb04a', 'center');
 if (G.gust) { const g = G.gust, s = g.d > 0 ? '눈보라 ▶▶' : '◀◀ 눈보라'; if (g.w <= 0 || (T * 8 | 0) % 2) tx(s, W / 2, H - 60, 15, '#c8f4ff', 'center'); }
 tx('Lv.' + G.lv, 12, H - 32, 14); x.fillStyle = '#0a1226'; x.fillRect(12, H - 21, 244, 8); x.fillStyle = '#6cf0ff'; x.fillRect(14, H - 19, 240 * Math.min(1, G.xp / need()), 4);

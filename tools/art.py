@@ -206,7 +206,7 @@ for i in range(3):
     f=(1,.85,.7)[i]
     A['giant%d'%i]=boss2.giant(i*2);A['giantR%d'%i]=boss2.giant(i*2,True);A['phoenix%d'%i]=boss2.phoenix(f);A['phoenixR%d'%i]=boss2.phoenix(f,True);A['elder%d'%i]=boss2.elder((1,.92,.83)[i]);A['elderR%d'%i]=boss2.elder((1,.92,.83)[i],True)
 A['bg1']=bg_snow();A['bg2']=bg_lava();A['bg3']=bg_spire()
-A['egg']=egg();A['logo']=Image.open('/home/claude/key920-alt/innerpeace/src/logo_word.png').convert('RGBA')
+A['logo']=Image.open('/home/claude/key920-alt/innerpeace/src/logo_word.png').convert('RGBA')
 A['bg']=bg()
 o={}
 for k,im in A.items():

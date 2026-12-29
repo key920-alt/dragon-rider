@@ -1,6 +1,6 @@
 'use strict';
 /* 기본값. config.json 이 같은 키·같은 타입만 덮어쓴다 */
-const VER = '2026-12-29d';
+const VER = '2026-12-29e';
 window.CFG = {
   size: { player: 1, boss: 1, mob: 1 },
   player: { hearts: 3, hitR: 3, grazeR: 20, inv: 1.6, drag: 1.15 },
@@ -10,7 +10,6 @@ window.CFG = {
     dmgK: [1, 0.7, 0.9, 0.75, 1],
     auraWave: 0.35
   },
-  unlock: { all: true, cost: [0, 15, 30, 45] },
   job: {
     archer:  { dmg: 10,  rate: 7,   speed: 620 },
     mage:    { dmg: 21,  rate: 3.1, speed: 430, blast: 38, splash: 0.6 },
@@ -21,7 +20,7 @@ window.CFG = {
   ult: { max: 2, start: 1, need: 100, kill: 2.2, graze: 1.6, bossHit: 0.06, time: 2.5, cutin: 0.6, mobDmg: 600, bossPct: 0.15, saveT: 0.3, slow: 0.25, after: 0.8 },
   xp: { base: 9, grow: 5, orb: 1, magnet: 46 },
   skill: { atk: 0.2, rate: 0.15, magnet: 0.6, breath: 0.45, pierce: 1, homing: 0.6, split: 0.35, blade: 0.4, chain: 0.35, mini: 3, back: 0.4, wave: 2.2, combo: 0.18 },
-  wave: { time: 50, gap: 2.3, gapMin: 1.25, eliteAt: 27 },
+  wave: { time: 25, gap: 2.3, gapMin: 1.25, eliteAt: 4, wait: 14 },
   mob: {
     bat:   { hp: 32,  speed: 78, orb: 1, score: 100, fire: 2.6, shot: 118 },
     slime: { hp: 70,  speed: 40, orb: 2, score: 180, fire: 3.0, shot: 92 },
@@ -31,10 +30,8 @@ window.CFG = {
   },
   boss: { hp: 3300, rage: 0.5, shot: 105, rageK: 1.2, gap: 0.9, warn: 0.7, score: 10000 },
   zone: { windEvery: 9, windTime: 2.4, windForce: 46, iceEvery: 3.3, iceWarn: 0.85, iceSpeed: 400, lavaEvery: 3.2, lavaWarn: 1.1, lavaTime: 0.5, lavaR: 30, darkRate: 0.045, darkMin: 88, darkMax: 380, flameHeal: 0.45, flameEvery: 6.5 },
-  hard: { hp: 1.6, shot: 1.25, score: 1.5, eggs: 2 },
-  loop: { hp: 0.7, shot: 0.2, max: 4 },
-  score: { par: 60, fast: 150, clean: 5000 },
-  reward: { eggs: 3, mult: [1, 2, 4, 8], breakRate: 0.5 }
+  loop: { hp: 0.7, shot: 0.2, shotMax: 2.2, mulMax: 5, heal: 1, dense: 0.3, denseMax: 3 },
+  score: { stage: 1000, par: 60, fast: 150, clean: 5000 }
 };
 function cfgMerge(d, s, p) {
   for (const k in s) {

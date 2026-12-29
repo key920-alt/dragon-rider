@@ -8,7 +8,9 @@ async def h(route):
     H={'access-control-allow-origin':'*','access-control-allow-methods':'*'}
     if mode['fail']:return await route.fulfill(status=401,headers=H,body='{"error":"Permission denied"}')
     if r.method=='PUT':
-        v=json.loads(r.post_data);last.append((p,dict(v)));o=DB.setdefault(p[0],{}).get(p[1])
+        v=json.loads(r.post_data);last.append((p,dict(v)))
+        if v['l']>4:return await route.fulfill(status=401,headers=H,body='{}')
+        o=DB.setdefault(p[0],{}).get(p[1])
         if o and o['s']>=v['s']:return await route.fulfill(status=401,headers=H,body='{}')
         v['t']=int(time.time()*1000);DB[p[0]][p[1]]=v;return await route.fulfill(status=200,headers=H,body=json.dumps(v))
     d=DB.get(p[0]) if len(p)==1 else DB.get(p[0],{}).get(p[1]);await route.fulfill(status=200,headers=H,content_type='application/json',body=json.dumps(d))
@@ -31,11 +33,10 @@ async def main():
         await pg.tap('[data-rj=sword]');await pg.wait_for_timeout(500);print('검사만',await pg.locator('#rl li').count());await pg.tap('[data-a=back]');await pg.wait_for_timeout(500);print('닫기 후 다시 올리기 불가',await pg.locator('#nm').count()==0)
         await die(20000);print('이름 기억:',await pg.input_value('#nm'));await pg.tap('#send');await pg.wait_for_selector('#nmbox [data-a=rank]');print('낮은 점수:',(await pg.inner_text('#rh')).replace('\n',' / '))
         await die(70000,'mage');await pg.tap('#send');await pg.wait_for_selector('#nmbox [data-a=rank]');await pg.evaluate("RANK.job='';RANK.open()");await pg.wait_for_timeout(500);print('다른 직업 추가 후 모두 탭 줄',await pg.locator('#rl li').count(),'저장',len(DB['all']))
+        await die(99000,'fighter');await pg.evaluate('G.loop=5;G.sub=2');await pg.tap('#send');await pg.wait_for_selector('#nmbox [data-a=rank]');print('6-2 올리기:',(await pg.inner_text('#rh')).replace('\n',' '),'저장된 스테이지',[q[1]['l'] for q in last[-4:]]);await pg.evaluate("RANK.open()");await pg.wait_for_timeout(500);print((await pg.inner_text('#rl')).replace('\n',' ')[:150]);await pg.screenshot(path='/tmp/rk.png')
         mode['fail']=True;await die(30000,'archer');await pg.tap('#send');await pg.wait_for_timeout(600);print('실패 시:',await pg.inner_text('#rh'),'|',await pg.inner_text('#send'))
         await pg.evaluate("RANK.cache={};RANK.open()");await pg.wait_for_timeout(500);print('실패 랭킹:',(await pg.inner_text('#rl')).replace('\n',' '))
         await pg.evaluate("()=>{UI.title();HOLD=1}");await pg.wait_for_timeout(300);await pg.screenshot(path='/tmp/r4.png')
-        for nm,sk in(('서툼','{react:.38,v:150,err:34,save:.3,see:16}'),('고수','{react:.1,v:300,err:6,save:.9,see:24}')):
-            r=await pg.evaluate("()=>{const o=[];for(const j of JK){SAVE.job=j;for(let i=0;i<10;i++)o.push(sim(%s,4));}return o}"%sk);s=sorted(q['score'] for q in r);print(nm,'점수',s[0],s[len(s)//2],s[-1],'| 25000 뺀 초당 최대',round(max((q['score']-25000)/q['t'] for q in r)))
         print('오류',err)
         await pg.set_viewport_size({'width':1040,'height':760});await pg.evaluate("()=>{fit();UI.title();HOLD=0}");await pg.wait_for_timeout(900);await pg.screenshot(path='/tmp/r5.png');await b.close()
 asyncio.run(main())

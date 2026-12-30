@@ -31,7 +31,7 @@ elite: { hp: 900, speed: 40, orb: 12, score: 2000, fire: 1.7, shot: 100 }
 boss: { hp: 3300, rage: 0.5, shot: 105, rageK: 1.2, gap: 0.9, warn: 0.7, score: 10000 },
 zone: { windEvery: 9, windTime: 2.4, windForce: 46, iceEvery: 3.3, iceWarn: 0.85, iceSpeed: 400, lavaEvery: 3.2, lavaWarn: 1.3, lavaTime: 0.25, lavaR: 30, darkRate: 0.045, darkMin: 88, darkMax: 380, flameHeal: 0.45, flameEvery: 6.5 },
 guard: { on: true, kill: 3, wipe: true, wipeTime: false, passBest: 500000, bait: true, gm: true, gmZone: 1, gmSec: 30 },
-king: { crown: true, dragon: true },
+king: { crown: true, dragon: true, wait: 'tkdei4gidy' },
 loop: { hp: 0.7, shot: 0.2, shotMax: 2.2, mulMax: 5, heal: 1, dense: 0.3, denseMax: 3 },
 score: { stage: 1000, par: 60, fast: 150, clean: 5000 }
 };
@@ -496,12 +496,12 @@ const v = await r.json() || {}, l = Object.keys(v).filter(k => v[k] && v[k].n &&
 view(l, job) { if (job) return l.filter(r => r.j === job); const s = {}; return l.filter(r => { const u = r.k.slice(0, r.k.lastIndexOf('-')); return s[u] ? false : (s[u] = 1); }); },
 async put(b, k, row) { const r = await this.req(b + '/' + k + '.json', { method: 'PUT', body: JSON.stringify(row) }); if (r.ok) return 'new'; if (row.l > 4) return this.put(b, k, Object.assign({}, row, { l: 4 })); const o = await this.req(b + '/' + k + '.json'); const v = o.ok ? await o.json() : null; if (v && v.s >= row.s) return 'old'; throw new Error(r.status); },
 async send(name) {
-const row = { n: name, s: Math.round(G.score), j: G.job, h: SAVE.hair, c: SAVE.cloth, l: G.loop + 1 + G.sub / 10, d: Math.round(G.t), t: { '.sv': 'timestamp' } }, k = this.key(name, G.job);
+const row = { n: name, s: Math.round(G.score), j: G.job, h: SAVE.hair, c: SAVE.cloth, l: Math.round((G.loop + 1 + G.sub / 10 + (G.gmok ? .001 : 0)) * 1000) / 1000, d: Math.round(G.t), t: { '.sv': 'timestamp' } }, k = this.key(name, G.job);
 const w = await this.put(this.week(), k, row), a = await this.put('all', k, row); this.cache = {}; return { k, w, a };
 },
 stg(l) { const a = Math.floor(l + .001), b = Math.round((l - a) * 10); if (!b) return a + '구역'; const r = Math.floor((a - 1) / 4) + 1; return (r > 1 ? r + '회차 ' : '') + ((a - 1) % 4 + 1) + '-' + b; },
 face(r) { const id = r.j + (HAIRS[r.h] ? r.h : 0) + (CLOTHS[r.c] ? r.c : 0); this.fc = this.fc || {}; return this.fc[id] || (this.fc[id] = rider(r.j, HAIRS[r.h] ? r.h : 0, CLOTHS[r.c] ? r.c : 0).toDataURL()); },
-row(r, i, me) { return `<li class="${me ? 'me' : ''} ${i < 3 ? 'r' + (i + 1) : ''}"><b>${i + 1}</b><img src="${this.face(r)}" alt="${JOBS[r.j].n}"><span>${!i && r.s > 0 && CFG.king.crown ? KING.crown() : ''}${esc(r.n)}<em>${JOBS[r.j].n} · ${this.stg(r.l)}</em></span><strong>${Number(r.s).toLocaleString()}</strong></li>`; },
+row(r, i, me) { return `<li class="${me ? 'me' : ''} ${i < 3 ? 'r' + (i + 1) : ''}"><b>${i + 1}</b><img src="${this.face(r)}" alt="${JOBS[r.j].n}"><span>${!i && !this.job && CFG.king.crown && KING.ok(r) ? KING.crown() : ''}${esc(r.n)}<em>${JOBS[r.j].n} · ${this.stg(r.l)}</em></span><strong>${Number(r.s).toLocaleString()}</strong></li>`; },
 mine(r) { return !!SAVE.pid && r.k.startsWith(SAVE.pid + '-'); },
 async open() {
 const seg = (a, f, cur) => a.map(([k, n]) => `<button data-${f}="${k}" class="${cur === k ? 'on' : ''}" style="--c:${f === 'rj' && k ? JOBS[k].c : '#ffd23c'}">${n}</button>`).join('');
@@ -710,7 +710,7 @@ return m < 45 && Math.sqrt(d.reduce((a, b) => a + (b - m) ** 2, 0) / d.length) <
 answer() {
 const i = $('#gmq'); if (!i || G.mode !== 'gm') return; const s = i.value.trim(); if (!s) return; const v = this.verdict(s); if (v) return this.fail(v);
 if (!s.includes('유저')) { $('#gmh').textContent = '유저인지 매크로인지 대답해 주세요' + (/^[a-z]+$/i.test(s) ? ' (한/영 키 확인)' : ''); i.value = ''; this.reset(); i.focus(); return; }
-i.blur(); UI.hide(); G.mode = 'play'; sfx('lv'); CAUGHT.pass(); nextStage(); if (G.mode === 'play') say('확인됐어요', '즐거운 비행 되세요!', 1.8);
+i.blur(); UI.hide(); G.mode = 'play'; sfx('lv'); G.gmok = 1; CAUGHT.pass(); nextStage(); if (G.mode === 'play') say('확인됐어요', '즐거운 비행 되세요!', 1.8);
 },
 fail(why) { const i = $('#gmq'); if (i) i.blur(); UI.hide(); G.mode = 'play'; G.wt = -99; G.clear = 0; G.pend = 0; G.u = null; G.p.shield = 0; G.trap = { t: 0, n: 0, why: 'gm-' + why }; CAUGHT.add('gm-' + why); say('GM의 심판', why === 'time' ? '대답이 없었어요' : '매크로로 판정됐어요', 2.6); sfx('warn'); },
 why() { return { 'gm-time': 'GM의 질문에 시간 안에 대답하지 않았어요', 'gm-paste': 'GM이 매크로로 판정했어요', 'gm-fake': 'GM이 매크로로 판정했어요' }[G.trap.why]; }
@@ -759,7 +759,8 @@ if (ok) { SAVE.cu = SAVE.cu.filter(q => q !== e); save(); }
 };
 const KING = {
 on: false, img: '',
-async check(force) { if (window.OFFLINE || !CFG.king.dragon) return; try { const l = RANK.view(await RANK.load('w', force), ''); this.on = !!l[0] && l[0].s > 0 && RANK.mine(l[0]); if (G.mode === 'title') G.king = this.on; } catch (e) {} },
+ok(r) { return !!r && r.s > 0 && (!CFG.king.wait || !r.k.startsWith(CFG.king.wait + '-') || Math.round(r.l * 1000) % 10 === 1); },
+async check(force) { if (window.OFFLINE || !CFG.king.dragon) return; try { const l = RANK.view(await RANK.load('w', force), ''); this.on = this.ok(l[0]) && RANK.mine(l[0]); if (G.mode === 'title') G.king = this.on; } catch (e) {} },
 crown() {
 if (!this.img) { const P = { o: '#5a3208', a: '#ffd23c', b: '#fff3a0', c: '#e09a1c', r: '#ff4a5e', u: '#4ac8ff' }, r = ['o.....o.....o', 'oo...oao...oo', 'oao..oao..oao', 'obao.oao.oaco', 'obbaoabaoaaco', 'obaaabaaaaaco', 'obaaraauaraco', 'obaaaaaaaaaco', 'occcccccccc' + 'co', 'ooooooooooooo']; const c = document.createElement('canvas'); c.width = 13; c.height = 10; const g = c.getContext('2d'); r.forEach((s, y) => [...s].forEach((q, i) => { if (P[q]) { g.fillStyle = P[q]; g.fillRect(i, y, 1, 1); } })); this.img = c.toDataURL(); }
 return `<img class="cr" src="${this.img}" alt="1위 왕관">`;

@@ -200,7 +200,8 @@
   },
   "king": {
     "crown": true,
-    "dragon": true
+    "dragon": true,
+    "wait": "tkdei4gidy"
   },
   "loop": {
     "hp": 0.7,

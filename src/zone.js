@@ -35,7 +35,7 @@ function gimmick(dt) {
     if (h.k === 'pillar' && h.t >= h.warn) { if (!h.on) { h.on = 1; sfx('boom'); G.shake = Math.max(G.shake, .12); burst(h.x, h.y, 10, h.cols || ['#ffd23c', '#ff7a2a', '#fff'], 160); if (h.burst) for (let i = 0; i < h.burst; i++) shot(h.x, h.y, i * TAU / h.burst, CFG.boss.shot * .8, 'eb'); } if (Math.hypot(h.x - p.x, h.y - p.y) < h.r - 5) hitP(); if (h.t > h.warn + C.lavaTime) h.dead = 1; }
   }
   G.hz = G.hz.filter(h => !h.dead);
-  for (const f of G.flames) { f.t += dt; f.y += 46 * dt; f.x += Math.sin(f.t * 2 + f.o) * 14 * dt; const d = Math.hypot(f.x - p.x, f.y - p.y); if (d < 70) { f.x += (p.x - f.x) * dt * 5; f.y += (p.y - f.y) * dt * 5; } if (d < 24) { f.dead = 1; G.dark = Math.max(0, G.dark - C.flameHeal); G.score += 100; gauge(3); sfx('orb'); ring(p.x, p.y, 90, '#ffb04a', .4); pop(p.x, p.y - 40, '밝아졌어요', '#ffd89a'); } }
+  for (const f of G.flames) { f.t += dt; f.y += 46 * dt; f.x += Math.sin(f.t * 2 + f.o) * 14 * dt; const d = Math.hypot(f.x - p.x, f.y - p.y); if (d < 70) { f.x += (p.x - f.x) * dt * 5; f.y += (p.y - f.y) * dt * 5; } if (d < 24) { f.dead = 1; G.dark = Math.max(0, G.dark - C.flameHeal); sc('fl', 100); gauge(3); sfx('orb'); ring(p.x, p.y, 90, '#ffb04a', .4); pop(p.x, p.y - 40, '밝아졌어요', '#ffd89a'); } }
   G.flames = G.flames.filter(f => !f.dead && f.y < H + 20);
 }
 const flame = (X, Y) => { if (G.flames.length < 6) G.flames.push({ x: X, y: Y, t: 0, o: R(0, 6) }); };

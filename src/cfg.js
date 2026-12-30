@@ -1,6 +1,6 @@
 'use strict';
 /* 기본값. config.json 이 같은 키·같은 타입만 덮어쓴다 */
-const VER = '2026-12-29f';
+const VER = '2026-12-30a';
 window.CFG = {
   size: { player: 1, boss: 1, mob: 1 },
   player: { hearts: 3, hitR: 3, grazeR: 20, inv: 1.6, drag: 1.15 },
@@ -44,5 +44,5 @@ function cfgMerge(d, s, p) {
 async function cfgLoad() {
   if (window.OFFLINE) return;
   try { cfgMerge(CFG, await (await fetch('config.json?t=' + Date.now(), { cache: 'no-store' })).json(), ''); } catch (e) {}
-  try { const v = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); if (v.v && v.v !== VER && (!window.G || G.mode !== 'play')) location.reload(); } catch (e) {}
+  try { const v = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); if (v.v && v.v !== VER && !['play', 'pick', 'pause', 'ending', 'dead'].includes(G.mode)) location.reload(); } catch (e) {}
 }

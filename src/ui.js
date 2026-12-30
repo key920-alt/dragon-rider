@@ -25,7 +25,7 @@ const UI = {
   end() { UI.show(`<div class="mid"><h2>${G.won ? (G.won > 1 ? G.won + '회차 ' : '') + '클리어!' : stageName() + '에서 쓰러졌어요'}</h2><p class="big">${G.score.toLocaleString()}</p><div class="res"><span>스테이지<b>${stageName()}</b></span><span>최고 점수<b>${SAVE.best.toLocaleString()}</b></span><span>레벨<b>${G.lv}</b></span><span>처치<b>${G.kills}</b></span><span>스친 탄환<b>${G.graze}</b></span><span>위기 탈출<b>${G.saves}</b></span></div><div id="nmbox">${G.score > 0 ? `<p id="rh">이름을 넣고 랭킹에 올려 보세요</p><div class="nm"><input id="nm" maxlength="8" placeholder="이름 (8자까지)" aria-label="랭킹에 올릴 이름" autocomplete="off" enterkeyhint="done" value="${esc(SAVE.name || '')}"><button id="send" data-a="send">랭킹에 올리기</button></div>` : ''}</div><button class="go" data-a="start">다시 하기</button><button class="sub" data-a="title">처음 화면</button></div>`); UI.at = performance.now(); if (G.score > 0) RANK.hint(); },
   pause() { UI.show(`<div class="mid"><h2>잠깐 멈췄어요</h2><button class="go" data-a="resume">계속하기</button><button class="sub" data-a="mute">${SAVE.mute ? '소리 켜기' : '소리 끄기'}</button><button class="sub" data-a="title">그만하기</button></div>`); }
 };
-ov.addEventListener('click', e => {
+ov.addEventListener('click', e => { if (!e.isTrusted) return;
   const b = e.target.closest('button'); if (!b) return; if (performance.now() - (UI.at || 0) < 350) return; audio();
   if (b.dataset.k) return choose(b.dataset.k);
   const d = b.dataset; if (d.rt !== undefined || d.rj !== undefined) { if (d.rt) RANK.tab = d.rt; if (d.rj !== undefined) RANK.job = d.rj; RANK.open(); return; }
@@ -40,12 +40,14 @@ const pause = () => { if (G.mode === 'play') { G.mode = 'pause'; UI.pause(); } }
 ov.addEventListener('keydown', e => { if (e.target.id === 'nm' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); RANK.submit(); } });
 let ptr = null; const keys = {};
 const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
-cv.addEventListener('pointerdown', e => { e.preventDefault(); audio(); if (G.mode !== 'play') return; const [X, Y] = pos(e), q = ULTP(); if (Math.hypot(X - q.x, Y - q.y) < q.r + 12) { useUlt(); return; } if (X > W - 42 && Y < 42) { pause(); return; } if (!ptr) { ptr = { id: e.pointerId, x: X, y: Y }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } });
-cv.addEventListener('pointermove', e => { if (!ptr || e.pointerId !== ptr.id) return; const [X, Y] = pos(e), p = G.p, k = CFG.player.drag; if (p && G.mode === 'play') { p.tx = cl(p.tx + (X - ptr.x) * k, 14, W - 14); p.ty = cl(p.ty + (Y - ptr.y) * k, 60, H - 30); } ptr.x = X; ptr.y = Y; });
+/* 스크립트가 만든 가짜 입력은 무시하고 횟수만 적는다 */
+const fake = e => { if (e.isTrusted) return false; if (G.inp) G.inp.fake++; return true; };
+cv.addEventListener('pointerdown', e => { if (fake(e)) return; e.preventDefault(); audio(); if (G.mode !== 'play') return; const [X, Y] = pos(e), q = ULTP(); if (Math.hypot(X - q.x, Y - q.y) < q.r + 12) { useUlt(); return; } if (X > W - 42 && Y < 42) { pause(); return; } if (!ptr) { ptr = { id: e.pointerId, x: X, y: Y }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } });
+cv.addEventListener('pointermove', e => { if (fake(e)) return; if (!ptr || e.pointerId !== ptr.id) return; const [X, Y] = pos(e), p = G.p, k = CFG.player.drag; if (p && G.mode === 'play') { const q = G.inp; q.n++; if (Math.hypot(X - ptr.x, Y - ptr.y) > 90) q.far++; q.gap = Math.max(q.gap, G.t - q.last); q.last = G.t; p.tx = cl(p.tx + (X - ptr.x) * k, 14, W - 14); p.ty = cl(p.ty + (Y - ptr.y) * k, 60, H - 30); } ptr.x = X; ptr.y = Y; });
 for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, e => { if (ptr && e.pointerId === ptr.id) ptr = null; });
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('touchmove', e => { if (!e.target.closest('#ov')) e.preventDefault(); }, { passive: false });
-addEventListener('keydown', e => { keys[e.key] = 1; if (e.key === ' ' && G.mode === 'play') { e.preventDefault(); useUlt(); } if (e.key === 'Escape') pause(); }); addEventListener('keyup', e => { keys[e.key] = 0; });
+addEventListener('keydown', e => { if (fake(e)) return; if (G.inp && G.mode === 'play' && !e.repeat) { G.inp.key++; G.inp.gap = Math.max(G.inp.gap, G.t - G.inp.last); G.inp.last = G.t; } keys[e.key] = 1; if (e.key === ' ' && G.mode === 'play') { e.preventDefault(); useUlt(); } if (e.key === 'Escape') pause(); }); addEventListener('keyup', e => { keys[e.key] = 0; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else cfgLoad(); });
 function fit() { if (document.activeElement && document.activeElement.id === 'nm') return; const vw = innerWidth, vh = innerHeight, a = cl(vh / vw, 1.5, 2.2); H = Math.round(W * a); const w = Math.min(vw, vh / a); const z = $('#game'); z.style.width = w + 'px'; z.style.height = w * a + 'px'; SC = cl(Math.round(w * (devicePixelRatio || 1) / W), 2, 3); cv.width = W * SC; cv.height = H * SC; z.style.setProperty('--u', w / 360 + 'px'); }
 ov.addEventListener('focusout', () => setTimeout(fit, 300));

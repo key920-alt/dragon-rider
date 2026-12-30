@@ -55,7 +55,7 @@ const D = window.DBG = { god: false, bot: null, stats: {} };
 const sizeB = () => CFG.size.boss;
 
 function fresh(mode) {
-  return { mode, job: SAVE.job, combo: 0, comboT: 0, t: 0, sub: 1, hz: [], gust: null, dark: 0, flames: [], zt: { wind: 4, ice: 2, lava: 2, flame: 4 }, run: 0, loop: 0, wt: 0, spawnT: 1.2, elite: false, score: 0, kills: 0, hits: 0, ults: 0, saves: 0, graze: 0,
+  return { mode, job: SAVE.job, combo: 0, comboT: 0, t: 0, sub: 1, tl: {}, bs: [], inp: { n: 0, far: 0, fake: 0, key: 0, gap: 0, last: 0, sv: [] }, hz: [], gust: null, dark: 0, flames: [], zt: { wind: 4, ice: 2, lava: 2, flame: 4 }, run: 0, loop: 0, wt: 0, spawnT: 1.2, elite: false, score: 0, kills: 0, hits: 0, ults: 0, saves: 0, graze: 0,
     p: { x: W / 2, y: H * .78, tx: W / 2, ty: H * .78, hp: CFG.player.hearts, inv: 1, shield: 0, fire: 0, br: 1.5, brOn: 0, brT: 0, vx: 0, hom: 0 },
     lv: 1, xp: 0, sk: {}, ult: CFG.ult.start, g: 0, u: null, pend: 0,
     mobs: [], eb: [], pb: [], orbs: [], fx: [], txt: [], boss: null, shake: 0, flash: 0, bgy: 0, banner: null };
@@ -66,6 +66,8 @@ function start() {
 }
 const say = (a, b, t = 2.2) => G.banner = { a, b, t, T: t };
 const stage = () => { let s = 0; CFG.weapon.levels.forEach((l, i) => { if (G.lv >= l) s = i; }); return s; };
+/* 점수는 반드시 여기로만 더한다. 무엇으로 얻었는지 함께 적어 두어 서버가 다시 계산할 수 있다 */
+const sc = (k, v) => { G.score += v; G.tl[k] = (G.tl[k] || 0) + 1; };
 const need = () => CFG.xp.base + CFG.xp.grow * (G.lv - 1);
 const loopK = () => 1 + CFG.loop.hp * G.loop, shotK = () => Math.min(CFG.loop.shotMax, 1 + CFG.loop.shot * G.loop);
 const atk = () => JC().dmg * (1 + CFG.skill.atk * (G.sk.atk || 0));
@@ -111,7 +113,7 @@ function hurt(m, d, quiet) {
   D.stats.dmg = (D.stats.dmg || 0) + d;
   if (m.boss) { if (m.hp <= 0) { if (BD(m).revive && !m.rev) revive(m); else bossDie(); } return; }
   if (m.hp <= 0) {
-    const c = CFG.mob[m.k]; G.kills++; G.score += Math.round(c.score * zoneMul()); gauge(m.k === 'elite' ? 40 : CFG.ult.kill); sfx('kill');
+    const c = CFG.mob[m.k]; G.kills++; sc('k' + G.loop + m.k, Math.round(c.score * zoneMul())); gauge(m.k === 'elite' ? 40 : CFG.ult.kill); sfx('kill');
     burst(m.x, m.y, m.k === 'elite' ? 40 : 12, { bat: ['#b48ae8', '#fff', '#7e54c0'], slime: ['#b4f47a', '#fff', '#34a058'], mush: ['#ff7a5c', '#fff4d8', '#e03c4c'], elite: ['#ffd23c', '#fff', '#b4f47a'], golem: ['#c8d8f0', '#fff', '#7088b8'] }[m.k]); if (Z().gim === 'dark' && m.k === 'slime' && Math.random() < .6) flame(m.x, m.y); ring(m.x, m.y, m.k === 'elite' ? 90 : 34, '#fff', .3);
     for (let i = 0; i < c.orb; i++) G.orbs.push({ x: m.x + R(-14, 14), y: m.y + R(-10, 10), vy: R(-60, -20), t: 0 });
     if (m.k === 'elite') { G.shake = .4; G.eb.forEach(b => b.dead = 1); }
@@ -144,7 +146,7 @@ function boss(dt) {
 }
 function bossDie() {
   const b = G.boss; D.stats.bossT = G.t - b.t0; G.boss = null; G.hz.length = 0; G.gust = null; G.score += Math.round(CFG.boss.score * zoneMul());
-  const fast = Math.round(Math.max(0, CFG.score.par - (G.t - b.t0)) * CFG.score.fast * zoneMul()), clean = G.hits === (G.hit0 || 0) ? Math.round(CFG.score.clean * zoneMul()) : 0; G.score += fast + clean; G.hit0 = G.hits;
+  const fast = Math.round(Math.max(0, CFG.score.par - (G.t - b.t0)) * CFG.score.fast * zoneMul()), clean = G.hits === (G.hit0 || 0) ? Math.round(CFG.score.clean * zoneMul()) : 0; G.score += fast + clean; G.bs.push([G.t - b.t0, clean ? 1 : 0]); G.hit0 = G.hits;
   say(clean ? '완벽한 승리!' : '승리!', `빠른 처치 +${fast.toLocaleString()}${clean ? ` · 무피해 +${clean.toLocaleString()}` : ''}`, 1.8); G.eb.forEach(e => e.dead = 1); G.mobs.forEach(m => m.hp = 0); G.shake = .9; G.flash = .5; sfx('boom'); buzz(80);
   for (let i = 0; i < 6; i++) { burst(b.x + R(-50, 50), b.y + R(-40, 40), 22, BD(b).cols, 220); ring(b.x + R(-30, 30), b.y + R(-30, 30), 80 + i * 26, i % 2 ? '#ffb6ec' : '#fff', .4 + i * .12); }
   G.clear = 1.8; G.p.inv = 5; G.orbs.forEach(o => o.go = 1); G.pend = 0;
@@ -153,7 +155,7 @@ function bossDie() {
 /* ---- 초필살기: 천궁 폭우 ---- */
 function useUlt() {
   if (G.mode !== 'play' || G.u || G.ult < 1 || G.clear > 0) return false;
-  if (G.pend > 0) { G.pend = 0; G.saves++; pop(G.p.x, G.p.y - 44, '위기 탈출!', '#7affb0', 16); }
+  if (G.pend > 0) { G.inp.sv.push(Math.round(performance.now() - G.pendAt)); G.pend = 0; G.saves++; pop(G.p.x, G.p.y - 44, '위기 탈출!', '#7affb0', 16); }
   G.ult--; G.ults++; G.u = { t: 0, tick: 0 }; G.eb.forEach(e => e.dead = 1); sfx('ult'); buzz([30, 30, 60]); return true;
 }
 function ult(dt) {
@@ -214,7 +216,7 @@ function ebul(dt) {
     if (b.x < -12 || b.x > W + 12 || b.y < -30 || b.y > H + 12) { b.dead = 3; continue; }
     const d = Math.hypot(b.x - p.x, b.y - p.y);
     if (d < C.hitR * CFG.size.player + b.r) { if (hitP()) b.dead = 1; }
-    else if (d < C.grazeR && !b.gz && p.inv <= 0) { b.gz = 1; G.graze++; G.score += 20; gauge(CFG.ult.graze); sfx('graze'); burst(p.x + (b.x - p.x) * .7, p.y + (b.y - p.y) * .7, 2, ['#fff', '#ffd23c'], 60); }
+    else if (d < C.grazeR && !b.gz && p.inv <= 0) { b.gz = 1; G.graze++; sc('gz', 20); gauge(CFG.ult.graze); sfx('graze'); burst(p.x + (b.x - p.x) * .7, p.y + (b.y - p.y) * .7, 2, ['#fff', '#ffd23c'], 60); }
   }
   G.eb = G.eb.filter(b => !b.dead); add.forEach(a => shot(a[0], a[1], a[2], a[3], a[4]));
   if (p.inv <= 0) for (const m of G.mobs) if (Math.hypot(m.x - p.x, m.y - p.y) < m.r * .8 + C.hitR) { hitP(); break; }
@@ -222,7 +224,7 @@ function ebul(dt) {
 function hitP() {
   const p = G.p; if (p.inv > 0 || G.u || G.pend > 0 || G.clear > 0) return false; if (D.god) { p.inv = .5; G.hits++; return true; }
   if (p.shield > 0) { p.shield--; p.inv = 1; ring(p.x, p.y, 60, '#7ae0ff', .4); sfx('graze'); return true; }
-  if (G.ult >= 1) { G.pend = CFG.ult.saveT; sfx('warn'); buzz(20); } else wound(); return true;
+  if (G.ult >= 1) { G.pend = CFG.ult.saveT; G.pendAt = performance.now(); sfx('warn'); buzz(20); } else wound(); return true;
 }
 function record() { if (G.score > SAVE.best) SAVE.best = G.score; if (stageNo() > (SAVE.top || 0)) { SAVE.top = stageNo(); SAVE.stage = stageName(); } save(); }
 function wound() {
@@ -235,7 +237,7 @@ function orbs(dt) {
   for (const o of G.orbs) {
     o.t += dt; const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < mg) o.go = 1;
     if (o.go) { const v = 260 + o.t * 120; o.x += (p.x - o.x) / d * v * dt; o.y += (p.y - o.y) / d * v * dt; } else { o.vy += (62 - o.vy) * dt * 2; o.y += o.vy * dt; }
-    if (d < 14) { o.dead = 1; G.score += 10; sfx('orb'); G.xp += CFG.xp.orb; }
+    if (d < 14) { o.dead = 1; sc('ob', 10); sfx('orb'); G.xp += CFG.xp.orb; }
   }
   G.orbs = G.orbs.filter(o => !o.dead && o.y < H + 10);
   if (G.xp >= need() && !(G.boss && G.boss.dive) && !G.u && !(G.pend > 0) && !(G.clear > 0)) levelUp();
@@ -245,7 +247,7 @@ function levelUp() {
   if (b > a) { say(J().st[b], J().sd[b], 1.6); return; }
   const pool = Object.keys(SK).filter(k => (!SK[k].job || SK[k].job === G.job) && (G.sk[k] || 0) < SK[k].m && !(k === 'heal' && G.p.hp >= CFG.player.hearts) && !(k === 'shield' && G.p.shield > 0)), pick = [];
   while (pick.length < 3 && pool.length) pick.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
-  if (!pick.length) { G.score += 3000; pop(G.p.x, G.p.y - 44, '+3,000', '#ffd23c', 15); return; }
+  if (!pick.length) { sc('mx', 3000); pop(G.p.x, G.p.y - 44, '+3,000', '#ffd23c', 15); return; }
   G.mode = 'pick'; UI.pick(pick);
 }
 function choose(k) { if (G.mode !== 'pick') return; if (k === 'heal') G.p.hp++; else if (k === 'shield') G.p.shield++; else G.sk[k] = (G.sk[k] || 0) + 1; G.mode = 'play'; G.p.inv = Math.max(G.p.inv, .8); UI.hide(); }

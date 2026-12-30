@@ -43,7 +43,8 @@ let ptr = null; const keys = {};
 const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
 /* 스크립트가 만든 가짜 입력은 무시하고 횟수만 적는다 */
 const fake = e => { if (e.isTrusted) return false; if (G.inp) G.inp.fake++; return true; };
-cv.addEventListener('pointerdown', e => { if (fake(e)) return; e.preventDefault(); audio(); if (G.mode !== 'play') return; const [X, Y] = pos(e), q = ULTP(); if (Math.hypot(X - q.x, Y - q.y) < q.r + 12) { useUlt(); return; } if (X > W - 42 && Y < 42) { pause(); return; } if (!ptr) { ptr = { id: e.pointerId, x: X, y: Y }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } });
+const down = e => { if (fake(e)) return; e.preventDefault(); audio(); if (G.mode !== 'play') return; const [X, Y] = pos(e), q = ULTP(); if (Math.hypot(X - q.x, Y - q.y) < q.r + 12) { useUlt(); return; } if (X > W - 42 && Y < 42) { pause(); return; } if (!ptr) { ptr = { id: e.pointerId, x: X, y: Y }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } };
+cv.addEventListener('pointerdown', down);
 cv.addEventListener('pointermove', e => { if (fake(e)) return; if (!ptr || e.pointerId !== ptr.id) return; const [X, Y] = pos(e), p = G.p, k = CFG.player.drag; if (p && G.mode === 'play') { const q = G.inp; q.n++; if (Math.hypot(X - ptr.x, Y - ptr.y) > 90) q.far++; q.gap = Math.max(q.gap, G.t - q.last); q.last = G.t; p.tx = cl(p.tx + (X - ptr.x) * k, 14, W - 14); p.ty = cl(p.ty + (Y - ptr.y) * k, 60, H - 30); } ptr.x = X; ptr.y = Y; });
 for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, e => { if (ptr && e.pointerId === ptr.id) ptr = null; });
 document.addEventListener('contextmenu', e => e.preventDefault());

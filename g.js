@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const VER = '2026-12-30d';
+const VER = '2026-12-30e';
 const CFG = {
 size: { player: 1, boss: 1, mob: 1 },
 player: { hearts: 3, hitR: 3, grazeR: 20, inv: 1.6, drag: 1.15 },
@@ -30,7 +30,7 @@ elite: { hp: 900, speed: 40, orb: 12, score: 2000, fire: 1.7, shot: 100 }
 },
 boss: { hp: 3300, rage: 0.5, shot: 105, rageK: 1.2, gap: 0.9, warn: 0.7, score: 10000 },
 zone: { windEvery: 9, windTime: 2.4, windForce: 46, iceEvery: 3.3, iceWarn: 0.85, iceSpeed: 400, lavaEvery: 3.2, lavaWarn: 1.3, lavaTime: 0.25, lavaR: 30, darkRate: 0.045, darkMin: 88, darkMax: 380, flameHeal: 0.45, flameEvery: 6.5 },
-guard: { on: true, kill: 3, gm: true, gmZone: 1, gmSec: 30 },
+guard: { on: true, kill: 3, bait: true, gm: true, gmZone: 1, gmSec: 30 },
 loop: { hp: 0.7, shot: 0.2, shotMax: 2.2, mulMax: 5, heal: 1, dense: 0.3, denseMax: 3 },
 score: { stage: 1000, par: 60, fast: 150, clean: 5000 }
 };
@@ -466,7 +466,7 @@ function revive(b) { b.wait = 1; b.st = 'ash'; b.pt = 2.2; b.hp = 0; b.dive = nu
 const GUARD = {
 shown(e) { if (!e) return false; const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > .02; },
 sign() {
-if (navigator.webdriver === true) return 'auto'; if (/Claude-(Agent|User)|HeadlessChrome|ChatGPT-(Agent|User)|Perplexity-User/i.test(navigator.userAgent)) return 'ai'; if (G.inp.fake >= 5) return 'fake';
+if (navigator.webdriver === true) return 'auto'; if (AUTO.hit && CFG.guard.bait) return 'ai'; if (/Claude-(Agent|User)|HeadlessChrome|ChatGPT-(Agent|User)|Perplexity-User/i.test(navigator.userAgent)) return 'ai'; if (G.inp.fake >= 5) return 'fake';
 for (const q of ['claude-agent-glow-border', 'claude-agent-stop-container', 'claude-agent-stop-button']) if (this.shown(document.getElementById(q))) return 'ai'; return '';
 },
 watch(dt) { if (!CFG.guard.on || G.trap) return; G.gw = (G.gw || 0) - dt; if (G.gw > 0) return; G.gw = .4; const s = this.sign(); G.gs = s ? (G.gs || 0) + 1 : 0; if (G.gs >= 2) { G.trap = { t: 0, n: 0, why: s }; G.u = null; G.clear = 0; G.pend = 0; G.p.shield = 0; sfx('warn'); } },
@@ -662,7 +662,8 @@ ov.addEventListener('keydown', e => { if (e.target.id === 'nm' && e.key === 'Ent
 let ptr = null; const keys = {};
 const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
 const fake = e => { if (e.isTrusted) return false; if (G.inp) G.inp.fake++; return true; };
-cv.addEventListener('pointerdown', e => { if (fake(e)) return; e.preventDefault(); audio(); if (G.mode !== 'play') return; const [X, Y] = pos(e), q = ULTP(); if (Math.hypot(X - q.x, Y - q.y) < q.r + 12) { useUlt(); return; } if (X > W - 42 && Y < 42) { pause(); return; } if (!ptr) { ptr = { id: e.pointerId, x: X, y: Y }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } });
+const down = e => { if (fake(e)) return; e.preventDefault(); audio(); if (G.mode !== 'play') return; const [X, Y] = pos(e), q = ULTP(); if (Math.hypot(X - q.x, Y - q.y) < q.r + 12) { useUlt(); return; } if (X > W - 42 && Y < 42) { pause(); return; } if (!ptr) { ptr = { id: e.pointerId, x: X, y: Y }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } };
+cv.addEventListener('pointerdown', down);
 cv.addEventListener('pointermove', e => { if (fake(e)) return; if (!ptr || e.pointerId !== ptr.id) return; const [X, Y] = pos(e), p = G.p, k = CFG.player.drag; if (p && G.mode === 'play') { const q = G.inp; q.n++; if (Math.hypot(X - ptr.x, Y - ptr.y) > 90) q.far++; q.gap = Math.max(q.gap, G.t - q.last); q.last = G.t; p.tx = cl(p.tx + (X - ptr.x) * k, 14, W - 14); p.ty = cl(p.ty + (Y - ptr.y) * k, 60, H - 30); } ptr.x = X; ptr.y = Y; });
 for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, e => { if (ptr && e.pointerId === ptr.id) ptr = null; });
 document.addEventListener('contextmenu', e => e.preventDefault());
@@ -722,5 +723,11 @@ ov.addEventListener('keydown', e => {
 if (!me(e)) return; if (!e.isTrusted) GMQ.ty.fake = true; else if (e.key && (e.key.length === 1 || e.key === 'Process')) GMQ.ty.keys.push(performance.now());
 if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); GMQ.answer(); }
 });
+}
+const AUTO = { hit: false };
+{
+const b = $('#au');
+b.addEventListener('pointerdown', e => { const r = b.getBoundingClientRect(); if (e.isTrusted && Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < 1) AUTO.hit = true; else if (G.mode === 'play') down(e); });
+b.addEventListener('click', e => { if (!e.isTrusted || !e.detail) AUTO.hit = true; });
 }
 })();

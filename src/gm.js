@@ -41,3 +41,10 @@ const GMQ = {
     if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); GMQ.answer(); }
   });
 }
+/* AI만 걸리는 버튼: 눈에는 안 보이고 화면을 글자로 읽는 AI에게만 보인다. 정확히 한가운데를 찍거나 스크립트로 누를 때만 걸리고, 사람 손가락이 스치면 보통 터치로 넘긴다 */
+const AUTO = { hit: false };
+{
+  const b = $('#au');
+  b.addEventListener('pointerdown', e => { const r = b.getBoundingClientRect(); if (e.isTrusted && Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < 1) AUTO.hit = true; else if (G.mode === 'play') down(e); });
+  b.addEventListener('click', e => { if (!e.isTrusted || !e.detail) AUTO.hit = true; });
+}

@@ -190,6 +190,7 @@
   "guard": {
     "on": true,
     "kill": 3,
+    "bait": true,
     "gm": true,
     "gmZone": 1,
     "gmSec": 30

@@ -38,7 +38,7 @@ const RANK = {
   /* 끝난 화면: 올리면 몇 위인지 먼저 보여 준다 */
   async hint() { const g = G, e = $('#rh'); if (!e) return; try { const l = this.view(await this.load('w', true), ''), i = l.filter(r => r.s > g.score).length; if (g === G && $('#rh') && !g.sent) $('#rh').innerHTML = `지금 올리면 이번 주 <b>${i + 1}위</b>${i ? `, ${i}위와 ${(l[i - 1].s - g.score).toLocaleString()}점 차이` : ''}`; } catch (_) {} },
   async submit() {
-    if (G.sent || G.sending) return; const i = $('#nm'), n = this.clean(i.value), m = $('#rh'), b = $('#send'); if (!n) { m.textContent = '이름을 입력해 주세요'; i.focus(); return; }
+    if (G.sent || G.sending || G.trap) return; const i = $('#nm'), n = this.clean(i.value), m = $('#rh'), b = $('#send'); if (!n) { m.textContent = '이름을 입력해 주세요'; i.focus(); return; }
     const g = G; g.sending = true; b.disabled = true; b.textContent = '올리는 중'; SAVE.name = n; save(); i.blur();
     try {
       const r = await this.send(n); g.sent = true; if (g !== G) return; const l = this.view(await this.load('w', true), ''), u = r.k.slice(0, r.k.lastIndexOf('-')), p = l.findIndex(q => q.k.startsWith(u + '-'));

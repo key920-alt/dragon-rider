@@ -187,6 +187,10 @@
     "flameHeal": 0.45,
     "flameEvery": 6.5
   },
+  "guard": {
+    "on": true,
+    "kill": 3
+  },
   "loop": {
     "hp": 0.7,
     "shot": 0.2,

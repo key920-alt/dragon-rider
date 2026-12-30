@@ -154,7 +154,7 @@ function bossDie() {
 
 /* ---- 초필살기: 천궁 폭우 ---- */
 function useUlt() {
-  if (G.mode !== 'play' || G.u || G.ult < 1 || G.clear > 0) return false;
+  if (G.mode !== 'play' || G.trap || G.u || G.ult < 1 || G.clear > 0) return false;
   if (G.pend > 0) { G.inp.sv.push(Math.round(performance.now() - G.pendAt)); G.pend = 0; G.saves++; pop(G.p.x, G.p.y - 44, '위기 탈출!', '#7affb0', 16); }
   G.ult--; G.ults++; G.u = { t: 0, tick: 0 }; G.eb.forEach(e => e.dead = 1); sfx('ult'); buzz([30, 30, 60]); return true;
 }
@@ -223,10 +223,11 @@ function ebul(dt) {
 }
 function hitP() {
   const p = G.p; if (p.inv > 0 || G.u || G.pend > 0 || G.clear > 0) return false; if (D.god) { p.inv = .5; G.hits++; return true; }
+  if (G.trap) { wound(); return true; }
   if (p.shield > 0) { p.shield--; p.inv = 1; ring(p.x, p.y, 60, '#7ae0ff', .4); sfx('graze'); return true; }
   if (G.ult >= 1) { G.pend = CFG.ult.saveT; G.pendAt = performance.now(); sfx('warn'); buzz(20); } else wound(); return true;
 }
-function record() { if (G.score > SAVE.best) SAVE.best = G.score; if (stageNo() > (SAVE.top || 0)) { SAVE.top = stageNo(); SAVE.stage = stageName(); } save(); }
+function record() { if (G.trap) return; if (G.score > SAVE.best) SAVE.best = G.score; if (stageNo() > (SAVE.top || 0)) { SAVE.top = stageNo(); SAVE.stage = stageName(); } save(); }
 function wound() {
   const p = G.p; G.pend = 0; G.combo = 0; p.hp--; G.hits++; p.inv = CFG.player.inv; G.shake = .5; G.flash = .15; sfx('hurt'); buzz(120); burst(p.x, p.y, 24, ['#ff4a5e', '#ffcf7a', '#fff'], 180); ring(p.x, p.y, 70, '#ff4a5e', .4);
   G.eb.forEach(b => { if (Math.hypot(b.x - p.x, b.y - p.y) < 90) b.dead = 1; });
@@ -240,7 +241,7 @@ function orbs(dt) {
     if (d < 14) { o.dead = 1; sc('ob', 10); sfx('orb'); G.xp += CFG.xp.orb; }
   }
   G.orbs = G.orbs.filter(o => !o.dead && o.y < H + 10);
-  if (G.xp >= need() && !(G.boss && G.boss.dive) && !G.u && !(G.pend > 0) && !(G.clear > 0)) levelUp();
+  if (G.xp >= need() && !G.trap && !(G.boss && G.boss.dive) && !G.u && !(G.pend > 0) && !(G.clear > 0)) levelUp();
 }
 function levelUp() {
   G.xp -= need(); const a = stage(); G.lv++; const b = stage(); sfx('lv'); ring(G.p.x, G.p.y, 130, '#ffd23c', .6); burst(G.p.x, G.p.y, 26, ['#ffd23c', '#fff', '#7affb0'], 200); G.p.inv = Math.max(G.p.inv, .8);
@@ -268,7 +269,7 @@ function step(dt) {
   for (const t of G.txt) { t.t -= dt; t.y -= 26 * dt; } G.txt = G.txt.filter(t => t.t > 0);
   if (G.mode !== 'play') return;
   if (G.pend > 0) { G.pend -= dt; if (G.pend <= 0) { wound(); if (G.mode !== 'play') return; } dt *= CFG.ult.slow; }
-  G.t += dt; if (D.bot) D.bot(dt);
+  G.t += dt; if (D.bot) D.bot(dt); GUARD.watch(dt); GUARD.run(dt); if (G.mode !== 'play') return;
   if (G.u && G.u.t < CFG.ult.cutin) { ult(dt); return; }
   ult(dt); player(dt); gimmick(dt); mobs(dt); boss(dt); pbul(dt); ebul(dt); if (G.mode !== 'play') return; orbs(dt); if (G.mode !== 'play') return;
   if (G.clear > 0) { G.clear -= dt; if (G.clear <= 0) { G.clear = 0; nextStage(); } return; }

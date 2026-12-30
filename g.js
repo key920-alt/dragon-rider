@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const VER = '2026-12-30a';
+const VER = '2026-12-30b';
 const CFG = {
 size: { player: 1, boss: 1, mob: 1 },
 player: { hearts: 3, hitR: 3, grazeR: 20, inv: 1.6, drag: 1.15 },
@@ -30,6 +30,7 @@ elite: { hp: 900, speed: 40, orb: 12, score: 2000, fire: 1.7, shot: 100 }
 },
 boss: { hp: 3300, rage: 0.5, shot: 105, rageK: 1.2, gap: 0.9, warn: 0.7, score: 10000 },
 zone: { windEvery: 9, windTime: 2.4, windForce: 46, iceEvery: 3.3, iceWarn: 0.85, iceSpeed: 400, lavaEvery: 3.2, lavaWarn: 1.3, lavaTime: 0.25, lavaR: 30, darkRate: 0.045, darkMin: 88, darkMax: 380, flameHeal: 0.45, flameEvery: 6.5 },
+guard: { on: true, kill: 3 },
 loop: { hp: 0.7, shot: 0.2, shotMax: 2.2, mulMax: 5, heal: 1, dense: 0.3, denseMax: 3 },
 score: { stage: 1000, par: 60, fast: 150, clean: 5000 }
 };
@@ -185,7 +186,7 @@ for (let i = 0; i < 6; i++) { burst(b.x + R(-50, 50), b.y + R(-40, 40), 22, BD(b
 G.clear = 1.8; G.p.inv = 5; G.orbs.forEach(o => o.go = 1); G.pend = 0;
 }
 function useUlt() {
-if (G.mode !== 'play' || G.u || G.ult < 1 || G.clear > 0) return false;
+if (G.mode !== 'play' || G.trap || G.u || G.ult < 1 || G.clear > 0) return false;
 if (G.pend > 0) { G.inp.sv.push(Math.round(performance.now() - G.pendAt)); G.pend = 0; G.saves++; pop(G.p.x, G.p.y - 44, '위기 탈출!', '#7affb0', 16); }
 G.ult--; G.ults++; G.u = { t: 0, tick: 0 }; G.eb.forEach(e => e.dead = 1); sfx('ult'); buzz([30, 30, 60]); return true;
 }
@@ -252,10 +253,11 @@ if (p.inv <= 0) for (const m of G.mobs) if (Math.hypot(m.x - p.x, m.y - p.y) < m
 }
 function hitP() {
 const p = G.p; if (p.inv > 0 || G.u || G.pend > 0 || G.clear > 0) return false;
+if (G.trap) { wound(); return true; }
 if (p.shield > 0) { p.shield--; p.inv = 1; ring(p.x, p.y, 60, '#7ae0ff', .4); sfx('graze'); return true; }
 if (G.ult >= 1) { G.pend = CFG.ult.saveT; G.pendAt = performance.now(); sfx('warn'); buzz(20); } else wound(); return true;
 }
-function record() { if (G.score > SAVE.best) SAVE.best = G.score; if (stageNo() > (SAVE.top || 0)) { SAVE.top = stageNo(); SAVE.stage = stageName(); } save(); }
+function record() { if (G.trap) return; if (G.score > SAVE.best) SAVE.best = G.score; if (stageNo() > (SAVE.top || 0)) { SAVE.top = stageNo(); SAVE.stage = stageName(); } save(); }
 function wound() {
 const p = G.p; G.pend = 0; G.combo = 0; p.hp--; G.hits++; p.inv = CFG.player.inv; G.shake = .5; G.flash = .15; sfx('hurt'); buzz(120); burst(p.x, p.y, 24, ['#ff4a5e', '#ffcf7a', '#fff'], 180); ring(p.x, p.y, 70, '#ff4a5e', .4);
 G.eb.forEach(b => { if (Math.hypot(b.x - p.x, b.y - p.y) < 90) b.dead = 1; });
@@ -269,7 +271,7 @@ if (o.go) { const v = 260 + o.t * 120; o.x += (p.x - o.x) / d * v * dt; o.y += (
 if (d < 14) { o.dead = 1; sc('ob', 10); sfx('orb'); G.xp += CFG.xp.orb; }
 }
 G.orbs = G.orbs.filter(o => !o.dead && o.y < H + 10);
-if (G.xp >= need() && !(G.boss && G.boss.dive) && !G.u && !(G.pend > 0) && !(G.clear > 0)) levelUp();
+if (G.xp >= need() && !G.trap && !(G.boss && G.boss.dive) && !G.u && !(G.pend > 0) && !(G.clear > 0)) levelUp();
 }
 function levelUp() {
 G.xp -= need(); const a = stage(); G.lv++; const b = stage(); sfx('lv'); ring(G.p.x, G.p.y, 130, '#ffd23c', .6); burst(G.p.x, G.p.y, 26, ['#ffd23c', '#fff', '#7affb0'], 200); G.p.inv = Math.max(G.p.inv, .8);
@@ -295,7 +297,7 @@ for (const f of G.fx) { f.t -= dt; if (!f.ring) { f.x += f.vx * dt; f.y += f.vy 
 for (const t of G.txt) { t.t -= dt; t.y -= 26 * dt; } G.txt = G.txt.filter(t => t.t > 0);
 if (G.mode !== 'play') return;
 if (G.pend > 0) { G.pend -= dt; if (G.pend <= 0) { wound(); if (G.mode !== 'play') return; } dt *= CFG.ult.slow; }
-G.t += dt;
+G.t += dt; GUARD.watch(dt); GUARD.run(dt); if (G.mode !== 'play') return;
 if (G.u && G.u.t < CFG.ult.cutin) { ult(dt); return; }
 ult(dt); player(dt); gimmick(dt); mobs(dt); boss(dt); pbul(dt); ebul(dt); if (G.mode !== 'play') return; orbs(dt); if (G.mode !== 'play') return;
 if (G.clear > 0) { G.clear -= dt; if (G.clear <= 0) { G.clear = 0; nextStage(); } return; }
@@ -458,6 +460,20 @@ if (!d.up) { b.y += 760 * dt; d.e = (d.e || 0) - dt; if (d.e <= 0) { d.e = .075;
 b.y += (by - b.y) * Math.min(1, dt * 4); if (by - b.y < 6) { if (--d.n > 0) { d.t = 0; d.up = 0; d.x = G.p.x; } else { b.dive = null; b.t = 0; } } return true;
 }
 function revive(b) { b.wait = 1; b.st = 'ash'; b.pt = 2.2; b.hp = 0; b.dive = null; b.pat = null; b.burn = 0; b.rev = 1; G.eb.forEach(e => e.dead = 1); G.hz.length = 0; G.shake = .6; sfx('boom'); burst(b.x, b.y, 40, ['#ffd23c', '#ff7a2a', '#fff'], 200); say('불사조가 재가 되었어요', '하지만 불씨가 남아 있어요', 1.9); }
+const GUARD = {
+shown(e) { if (!e) return false; const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > .02; },
+sign() {
+if (navigator.webdriver === true) return 'auto'; if (G.inp.fake >= 5) return 'fake';
+for (const q of ['claude-agent-glow-border', 'claude-agent-stop-container', 'claude-agent-stop-button']) if (this.shown(document.getElementById(q))) return 'ai'; return '';
+},
+watch(dt) { if (!CFG.guard.on || G.trap) return; G.gw = (G.gw || 0) - dt; if (G.gw > 0) return; G.gw = .4; const s = this.sign(); G.gs = s ? (G.gs || 0) + 1 : 0; if (G.gs >= 2) { G.trap = { t: 0, n: 0, why: s }; G.u = null; G.clear = 0; G.pend = 0; G.p.shield = 0; sfx('warn'); } },
+run(dt) {
+const k = G.trap, p = G.p; if (!k) return; k.t += dt; p.inv = Math.min(p.inv, .15); p.shield = 0; G.pend = 0; k.n -= dt;
+if (k.n <= 0) { k.n = .35; for (let i = 0; i < 14; i++) { const a = Math.PI + (i + Math.random()) * Math.PI / 14; shot(cl(p.x + Math.cos(a) * 260, 4, W - 4), cl(p.y + Math.sin(a) * 340, 4, H - 4), a, 60, 'er', { hm: 1 }); } }
+const v = 170 + k.t * 170; for (const b of G.eb) { b.turn = 0; b.pop = 0; const a = Math.atan2(p.y - b.y, p.x - b.x), q = Math.min(1, dt * 9); b.vx += (Math.cos(a) * v - b.vx) * q; b.vy += (Math.sin(a) * v - b.vy) * q; }
+if (k.t >= CFG.guard.kill) { p.hp = 1; wound(); }
+}
+};
 const RDB = 'https://innerpeace-67c02-default-rtdb.asia-southeast1.firebasedatabase.app/dragon/';
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const RANK = {
@@ -493,7 +509,7 @@ const m = l.findIndex(r => this.mine(r)); if (m >= 0) $('#rm').innerHTML = this.
 },
 async hint() { const g = G, e = $('#rh'); if (!e) return; try { const l = this.view(await this.load('w', true), ''), i = l.filter(r => r.s > g.score).length; if (g === G && $('#rh') && !g.sent) $('#rh').innerHTML = `지금 올리면 이번 주 <b>${i + 1}위</b>${i ? `, ${i}위와 ${(l[i - 1].s - g.score).toLocaleString()}점 차이` : ''}`; } catch (_) {} },
 async submit() {
-if (G.sent || G.sending) return; const i = $('#nm'), n = this.clean(i.value), m = $('#rh'), b = $('#send'); if (!n) { m.textContent = '이름을 입력해 주세요'; i.focus(); return; }
+if (G.sent || G.sending || G.trap) return; const i = $('#nm'), n = this.clean(i.value), m = $('#rh'), b = $('#send'); if (!n) { m.textContent = '이름을 입력해 주세요'; i.focus(); return; }
 const g = G; g.sending = true; b.disabled = true; b.textContent = '올리는 중'; SAVE.name = n; save(); i.blur();
 try {
 const r = await this.send(n); g.sent = true; if (g !== G) return; const l = this.view(await this.load('w', true), ''), u = r.k.slice(0, r.k.lastIndexOf('-')), p = l.findIndex(q => q.k.startsWith(u + '-'));
@@ -623,7 +639,7 @@ for (const f of G.fx) { f.t -= dt; if (!f.ring) { f.x += f.vx * dt; f.y += f.vy 
 },
 pick(l) { UI.show(`<div class="mid"><h2>레벨 ${G.lv}</h2><p>스킬을 하나 고르세요</p>${l.map(k => { const s = SK[k], n = G.sk[k] || 0; return `<button class="card" data-k="${k}"><i>${s.i}</i><span><b>${s.n}</b><em>${s.d(n)}</em></span><u>${s.m < 9 ? (n ? 'Lv.' + (n + 1) : '새로움') : ''}</u></button>`; }).join('')}</div>`); UI.at = performance.now(); },
 ending() { UI.show(`<div class="mid"><h2 class="win">${G.won > 1 ? G.won + '회차 ' : ''}클리어!</h2><p>고룡을 물리치고 네 구역에 평화가 찾아왔어요</p><p class="big">${G.score.toLocaleString()}</p><button class="card hot" data-a="next"><i>🐉</i><span><b>${G.won + 1}회차 도전하기</b><em>점수는 이어서 쌓이고, 적이 더 강해져요</em></span></button><button class="card" data-a="stop"><i>🏆</i><span><b>여기서 마치기</b><em>지금 점수를 랭킹에 올려요</em></span></button></div>`); UI.at = performance.now(); },
-end() { UI.show(`<div class="mid"><h2>${G.won ? (G.won > 1 ? G.won + '회차 ' : '') + '클리어!' : stageName() + '에서 쓰러졌어요'}</h2><p class="big">${G.score.toLocaleString()}</p><div class="res"><span>스테이지<b>${stageName()}</b></span><span>최고 점수<b>${SAVE.best.toLocaleString()}</b></span><span>레벨<b>${G.lv}</b></span><span>처치<b>${G.kills}</b></span><span>스친 탄환<b>${G.graze}</b></span><span>위기 탈출<b>${G.saves}</b></span></div><div id="nmbox">${G.score > 0 ? `<p id="rh">이름을 넣고 랭킹에 올려 보세요</p><div class="nm"><input id="nm" maxlength="8" placeholder="이름 (8자까지)" aria-label="랭킹에 올릴 이름" autocomplete="off" enterkeyhint="done" value="${esc(SAVE.name || '')}"><button id="send" data-a="send">랭킹에 올리기</button></div>` : ''}</div><button class="go" data-a="start">다시 하기</button><button class="sub" data-a="title">처음 화면</button></div>`); UI.at = performance.now(); if (G.score > 0) RANK.hint(); },
+end() { UI.show(`<div class="mid"><h2>${G.won ? (G.won > 1 ? G.won + '회차 ' : '') + '클리어!' : stageName() + '에서 쓰러졌어요'}</h2><p class="big">${G.score.toLocaleString()}</p><div class="res"><span>스테이지<b>${stageName()}</b></span><span>최고 점수<b>${SAVE.best.toLocaleString()}</b></span><span>레벨<b>${G.lv}</b></span><span>처치<b>${G.kills}</b></span><span>스친 탄환<b>${G.graze}</b></span><span>위기 탈출<b>${G.saves}</b></span></div><div id="nmbox">${G.trap ? '<p><b>자동 플레이가 감지됐어요 🤖</b><br>이 판은 랭킹에 올릴 수 없어요.<br>AI 조종이나 자동화 도구를 끄고 다시 해 주세요.</p>' : G.score > 0 ? `<p id="rh">이름을 넣고 랭킹에 올려 보세요</p><div class="nm"><input id="nm" maxlength="8" placeholder="이름 (8자까지)" aria-label="랭킹에 올릴 이름" autocomplete="off" enterkeyhint="done" value="${esc(SAVE.name || '')}"><button id="send" data-a="send">랭킹에 올리기</button></div>` : ''}</div><button class="go" data-a="start">다시 하기</button><button class="sub" data-a="title">처음 화면</button></div>`); UI.at = performance.now(); if (G.score > 0 && !G.trap) RANK.hint(); },
 pause() { UI.show(`<div class="mid"><h2>잠깐 멈췄어요</h2><button class="go" data-a="resume">계속하기</button><button class="sub" data-a="mute">${SAVE.mute ? '소리 켜기' : '소리 끄기'}</button><button class="sub" data-a="title">그만하기</button></div>`); }
 };
 ov.addEventListener('click', e => { if (!e.isTrusted) return;

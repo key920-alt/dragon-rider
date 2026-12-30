@@ -192,6 +192,7 @@
     "kill": 3,
     "wipe": true,
     "wipeTime": false,
+    "passBest": 500000,
     "bait": true,
     "gm": true,
     "gmZone": 1,

@@ -26,7 +26,7 @@ const GMQ = {
   answer() {
     const i = $('#gmq'); if (!i || G.mode !== 'gm') return; const s = i.value.trim(); if (!s) return; const v = this.verdict(s); if (v) return this.fail(v);
     if (!s.includes('유저')) { $('#gmh').textContent = '유저인지 매크로인지 대답해 주세요' + (/^[a-z]+$/i.test(s) ? ' (한/영 키 확인)' : ''); i.value = ''; this.reset(); i.focus(); return; }
-    i.blur(); UI.hide(); G.mode = 'play'; sfx('lv'); nextStage(); if (G.mode === 'play') say('확인됐어요', '즐거운 비행 되세요!', 1.8);
+    i.blur(); UI.hide(); G.mode = 'play'; sfx('lv'); CAUGHT.pass(); nextStage(); if (G.mode === 'play') say('확인됐어요', '즐거운 비행 되세요!', 1.8);
   },
   fail(why) { const i = $('#gmq'); if (i) i.blur(); UI.hide(); G.mode = 'play'; G.wt = -99; G.clear = 0; G.pend = 0; G.u = null; G.p.shield = 0; G.trap = { t: 0, n: 0, why: 'gm-' + why }; CAUGHT.add('gm-' + why); say('GM의 심판', why === 'time' ? '대답이 없었어요' : '매크로로 판정됐어요', 2.6); sfx('warn'); },
   why() { return { 'gm-time': 'GM의 질문에 시간 안에 대답하지 않았어요', 'gm-paste': 'GM이 매크로로 판정했어요', 'gm-fake': 'GM이 매크로로 판정했어요' }[G.trap.why]; }

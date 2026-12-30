@@ -255,6 +255,7 @@ function choose(k) { if (G.mode !== 'pick') return; if (k === 'heal') G.p.hp++; 
 /* 1-1 → 1-2(강적) → 1-3(보스) → 2-1 … 4-3 을 깨면 엔딩, 이어서 다음 회차 1-1 */
 const roundNo = () => Math.floor(G.loop / ZONES.length) + 1, stageName = () => (roundNo() > 1 ? roundNo() + '회차 ' : '') + (G.loop % ZONES.length + 1) + '-' + G.sub, stageNo = () => G.loop * 3 + G.sub, waveP = () => Math.min(1, ((G.sub - 1) * CFG.wave.time + Math.min(G.wt, CFG.wave.time)) / (CFG.wave.time * 2));
 function nextStage() {
+  if (GMQ.due()) { GMQ.open(); return; }
   G.wt = 0; G.elite = false; G.spawnT = 1.6;
   if (G.sub < 3) { G.sub++; G.score += Math.round(CFG.score.stage * zoneMul()); sfx('lv'); say(G.sub === 3 ? `${stageName()} · 보스` : `${stageName()} · ${Z().n}`, G.sub === 3 ? '보스가 다가와요' : '강적이 나타나요', 1.8); return; }
   if (G.loop % ZONES.length === ZONES.length - 1 && !G.won) { G.won = roundNo(); G.mode = 'ending'; sfx('lv'); UI.ending(); return; }

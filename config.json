@@ -189,7 +189,10 @@
   },
   "guard": {
     "on": true,
-    "kill": 3
+    "kill": 3,
+    "gm": true,
+    "gmZone": 1,
+    "gmSec": 30
   },
   "loop": {
     "hp": 0.7,

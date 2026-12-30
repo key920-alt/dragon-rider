@@ -1,6 +1,6 @@
 'use strict';
 /* 기본값. config.json 이 같은 키·같은 타입만 덮어쓴다 */
-const VER = '2026-12-30b';
+const VER = '2026-12-30d';
 window.CFG = {
   size: { player: 1, boss: 1, mob: 1 },
   player: { hearts: 3, hitR: 3, grazeR: 20, inv: 1.6, drag: 1.15 },
@@ -30,7 +30,7 @@ window.CFG = {
   },
   boss: { hp: 3300, rage: 0.5, shot: 105, rageK: 1.2, gap: 0.9, warn: 0.7, score: 10000 },
   zone: { windEvery: 9, windTime: 2.4, windForce: 46, iceEvery: 3.3, iceWarn: 0.85, iceSpeed: 400, lavaEvery: 3.2, lavaWarn: 1.3, lavaTime: 0.25, lavaR: 30, darkRate: 0.045, darkMin: 88, darkMax: 380, flameHeal: 0.45, flameEvery: 6.5 },
-  guard: { on: true, kill: 3 },
+  guard: { on: true, kill: 3, gm: true, gmZone: 1, gmSec: 30 },
   loop: { hp: 0.7, shot: 0.2, shotMax: 2.2, mulMax: 5, heal: 1, dense: 0.3, denseMax: 3 },
   score: { stage: 1000, par: 60, fast: 150, clean: 5000 }
 };
@@ -42,8 +42,11 @@ function cfgMerge(d, s, p) {
     if (a && typeof a === 'object' && !Array.isArray(a)) cfgMerge(a, b, p + k + '.'); else d[k] = b;
   }
 }
+/* 새 버전이 나오면: 첫 화면에서는 바로, 플레이 중이면 '다시 하기'나 '처음 화면'을 누를 때 새로고침 */
+let NEWV = false;
+function renew() { try { sessionStorage.setItem('dr_new', '1'); } catch (e) {} location.reload(); }
 async function cfgLoad() {
   if (window.OFFLINE) return;
   try { cfgMerge(CFG, await (await fetch('config.json?t=' + Date.now(), { cache: 'no-store' })).json(), ''); } catch (e) {}
-  try { const v = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); if (v.v && v.v !== VER && !['play', 'pick', 'pause', 'ending', 'dead'].includes(G.mode)) location.reload(); } catch (e) {}
+  try { const v = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); if (v.v && v.v !== VER) { if (['play', 'pick', 'pause', 'ending', 'dead', 'gm'].includes(G.mode)) NEWV = true; else renew(); } } catch (e) {}
 }

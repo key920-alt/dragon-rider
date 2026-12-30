@@ -3,7 +3,7 @@
 const GUARD = {
   shown(e) { if (!e) return false; const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > .02; },
   sign() {
-    if (navigator.webdriver === true) return 'auto'; if (G.inp.fake >= 5) return 'fake';
+    if (navigator.webdriver === true) return 'auto'; if (/Claude-(Agent|User)|HeadlessChrome|ChatGPT-(Agent|User)|Perplexity-User/i.test(navigator.userAgent)) return 'ai'; if (G.inp.fake >= 5) return 'fake';
     for (const q of ['claude-agent-glow-border', 'claude-agent-stop-container', 'claude-agent-stop-button']) if (this.shown(document.getElementById(q))) return 'ai'; return '';
   },
   /* 잘못 켜지지 않게 0.4초 간격으로 두 번 연속 보여야 한다 */

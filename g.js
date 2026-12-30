@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const VER = '2026-12-30b';
+const VER = '2026-12-30d';
 const CFG = {
 size: { player: 1, boss: 1, mob: 1 },
 player: { hearts: 3, hitR: 3, grazeR: 20, inv: 1.6, drag: 1.15 },
@@ -30,7 +30,7 @@ elite: { hp: 900, speed: 40, orb: 12, score: 2000, fire: 1.7, shot: 100 }
 },
 boss: { hp: 3300, rage: 0.5, shot: 105, rageK: 1.2, gap: 0.9, warn: 0.7, score: 10000 },
 zone: { windEvery: 9, windTime: 2.4, windForce: 46, iceEvery: 3.3, iceWarn: 0.85, iceSpeed: 400, lavaEvery: 3.2, lavaWarn: 1.3, lavaTime: 0.25, lavaR: 30, darkRate: 0.045, darkMin: 88, darkMax: 380, flameHeal: 0.45, flameEvery: 6.5 },
-guard: { on: true, kill: 3 },
+guard: { on: true, kill: 3, gm: true, gmZone: 1, gmSec: 30 },
 loop: { hp: 0.7, shot: 0.2, shotMax: 2.2, mulMax: 5, heal: 1, dense: 0.3, denseMax: 3 },
 score: { stage: 1000, par: 60, fast: 150, clean: 5000 }
 };
@@ -42,10 +42,12 @@ if (!ok) { console.warn('[config] 무시한 값', p + k); continue; }
 if (a && typeof a === 'object' && !Array.isArray(a)) cfgMerge(a, b, p + k + '.'); else d[k] = b;
 }
 }
+let NEWV = false;
+function renew() { try { sessionStorage.setItem('dr_new', '1'); } catch (e) {} location.reload(); }
 async function cfgLoad() {
 if (window.OFFLINE) return;
 try { cfgMerge(CFG, await (await fetch('config.json?t=' + Date.now(), { cache: 'no-store' })).json(), ''); } catch (e) {}
-try { const v = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); if (v.v && v.v !== VER && !['play', 'pick', 'pause', 'ending', 'dead'].includes(G.mode)) location.reload(); } catch (e) {}
+try { const v = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); if (v.v && v.v !== VER) { if (['play', 'pick', 'pause', 'ending', 'dead', 'gm'].includes(G.mode)) NEWV = true; else renew(); } } catch (e) {}
 }
 const W = 360; let H = 640, SC = 2;
 const cv = document.getElementById('cv'), x = cv.getContext('2d');
@@ -284,6 +286,7 @@ G.mode = 'pick'; UI.pick(pick);
 function choose(k) { if (G.mode !== 'pick') return; if (k === 'heal') G.p.hp++; else if (k === 'shield') G.p.shield++; else G.sk[k] = (G.sk[k] || 0) + 1; G.mode = 'play'; G.p.inv = Math.max(G.p.inv, .8); UI.hide(); }
 const roundNo = () => Math.floor(G.loop / ZONES.length) + 1, stageName = () => (roundNo() > 1 ? roundNo() + '회차 ' : '') + (G.loop % ZONES.length + 1) + '-' + G.sub, stageNo = () => G.loop * 3 + G.sub, waveP = () => Math.min(1, ((G.sub - 1) * CFG.wave.time + Math.min(G.wt, CFG.wave.time)) / (CFG.wave.time * 2));
 function nextStage() {
+if (GMQ.due()) { GMQ.open(); return; }
 G.wt = 0; G.elite = false; G.spawnT = 1.6;
 if (G.sub < 3) { G.sub++; G.score += Math.round(CFG.score.stage * zoneMul()); sfx('lv'); say(G.sub === 3 ? `${stageName()} · 보스` : `${stageName()} · ${Z().n}`, G.sub === 3 ? '보스가 다가와요' : '강적이 나타나요', 1.8); return; }
 if (G.loop % ZONES.length === ZONES.length - 1 && !G.won) { G.won = roundNo(); G.mode = 'ending'; sfx('lv'); UI.ending(); return; }
@@ -463,7 +466,7 @@ function revive(b) { b.wait = 1; b.st = 'ash'; b.pt = 2.2; b.hp = 0; b.dive = nu
 const GUARD = {
 shown(e) { if (!e) return false; const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > .02; },
 sign() {
-if (navigator.webdriver === true) return 'auto'; if (G.inp.fake >= 5) return 'fake';
+if (navigator.webdriver === true) return 'auto'; if (/Claude-(Agent|User)|HeadlessChrome|ChatGPT-(Agent|User)|Perplexity-User/i.test(navigator.userAgent)) return 'ai'; if (G.inp.fake >= 5) return 'fake';
 for (const q of ['claude-agent-glow-border', 'claude-agent-stop-container', 'claude-agent-stop-button']) if (this.shown(document.getElementById(q))) return 'ai'; return '';
 },
 watch(dt) { if (!CFG.guard.on || G.trap) return; G.gw = (G.gw || 0) - dt; if (G.gw > 0) return; G.gw = .4; const s = this.sign(); G.gs = s ? (G.gs || 0) + 1 : 0; if (G.gs >= 2) { G.trap = { t: 0, n: 0, why: s }; G.u = null; G.clear = 0; G.pend = 0; G.p.shield = 0; sfx('warn'); } },
@@ -639,7 +642,7 @@ for (const f of G.fx) { f.t -= dt; if (!f.ring) { f.x += f.vx * dt; f.y += f.vy 
 },
 pick(l) { UI.show(`<div class="mid"><h2>레벨 ${G.lv}</h2><p>스킬을 하나 고르세요</p>${l.map(k => { const s = SK[k], n = G.sk[k] || 0; return `<button class="card" data-k="${k}"><i>${s.i}</i><span><b>${s.n}</b><em>${s.d(n)}</em></span><u>${s.m < 9 ? (n ? 'Lv.' + (n + 1) : '새로움') : ''}</u></button>`; }).join('')}</div>`); UI.at = performance.now(); },
 ending() { UI.show(`<div class="mid"><h2 class="win">${G.won > 1 ? G.won + '회차 ' : ''}클리어!</h2><p>고룡을 물리치고 네 구역에 평화가 찾아왔어요</p><p class="big">${G.score.toLocaleString()}</p><button class="card hot" data-a="next"><i>🐉</i><span><b>${G.won + 1}회차 도전하기</b><em>점수는 이어서 쌓이고, 적이 더 강해져요</em></span></button><button class="card" data-a="stop"><i>🏆</i><span><b>여기서 마치기</b><em>지금 점수를 랭킹에 올려요</em></span></button></div>`); UI.at = performance.now(); },
-end() { UI.show(`<div class="mid"><h2>${G.won ? (G.won > 1 ? G.won + '회차 ' : '') + '클리어!' : stageName() + '에서 쓰러졌어요'}</h2><p class="big">${G.score.toLocaleString()}</p><div class="res"><span>스테이지<b>${stageName()}</b></span><span>최고 점수<b>${SAVE.best.toLocaleString()}</b></span><span>레벨<b>${G.lv}</b></span><span>처치<b>${G.kills}</b></span><span>스친 탄환<b>${G.graze}</b></span><span>위기 탈출<b>${G.saves}</b></span></div><div id="nmbox">${G.trap ? '<p><b>자동 플레이가 감지됐어요 🤖</b><br>이 판은 랭킹에 올릴 수 없어요.<br>AI 조종이나 자동화 도구를 끄고 다시 해 주세요.</p>' : G.score > 0 ? `<p id="rh">이름을 넣고 랭킹에 올려 보세요</p><div class="nm"><input id="nm" maxlength="8" placeholder="이름 (8자까지)" aria-label="랭킹에 올릴 이름" autocomplete="off" enterkeyhint="done" value="${esc(SAVE.name || '')}"><button id="send" data-a="send">랭킹에 올리기</button></div>` : ''}</div><button class="go" data-a="start">다시 하기</button><button class="sub" data-a="title">처음 화면</button></div>`); UI.at = performance.now(); if (G.score > 0 && !G.trap) RANK.hint(); },
+end() { UI.show(`<div class="mid"><h2>${G.won ? (G.won > 1 ? G.won + '회차 ' : '') + '클리어!' : stageName() + '에서 쓰러졌어요'}</h2><p class="big">${G.score.toLocaleString()}</p><div class="res"><span>스테이지<b>${stageName()}</b></span><span>최고 점수<b>${SAVE.best.toLocaleString()}</b></span><span>레벨<b>${G.lv}</b></span><span>처치<b>${G.kills}</b></span><span>스친 탄환<b>${G.graze}</b></span><span>위기 탈출<b>${G.saves}</b></span></div><div id="nmbox">${G.trap ? GMQ.why() ? `<p><b>${GMQ.why()}</b><br>이 판은 랭킹에 올릴 수 없어요.</p>` : '<p><b>자동 플레이가 감지됐어요 🤖</b><br>이 판은 랭킹에 올릴 수 없어요.<br>AI 조종이나 자동화 도구를 끄고 다시 해 주세요.</p>' : G.score > 0 ? `<p id="rh">이름을 넣고 랭킹에 올려 보세요</p><div class="nm"><input id="nm" maxlength="8" placeholder="이름 (8자까지)" aria-label="랭킹에 올릴 이름" autocomplete="off" enterkeyhint="done" value="${esc(SAVE.name || '')}"><button id="send" data-a="send">랭킹에 올리기</button></div>` : ''}</div><button class="go" data-a="start">다시 하기</button><button class="sub" data-a="title">처음 화면</button></div>`); UI.at = performance.now(); if (G.score > 0 && !G.trap) RANK.hint(); },
 pause() { UI.show(`<div class="mid"><h2>잠깐 멈췄어요</h2><button class="go" data-a="resume">계속하기</button><button class="sub" data-a="mute">${SAVE.mute ? '소리 켜기' : '소리 끄기'}</button><button class="sub" data-a="title">그만하기</button></div>`); }
 };
 ov.addEventListener('click', e => { if (!e.isTrusted) return;
@@ -649,6 +652,7 @@ const d = b.dataset; if (d.rt !== undefined || d.rj !== undefined) { if (d.rt) R
 if (d.a === 'send') return RANK.submit(); if (d.a === 'rank') { RANK.open(); return; } if (d.a === 'back') { RANK.tick++; if (G.mode === 'title') UI.title(); else { UI.end(); if (G.sent) $('#nmbox').innerHTML = '<p>랭킹에 올렸어요</p><button class="go gold" data-a="rank">랭킹 보기</button>'; } return; }
 if (d.job || d.m || d.hair || d.cloth) { if (d.job) SAVE.job = d.job; if (d.m) SAVE.job = JK[(JK.indexOf(SAVE.job) + +d.m + 4) % 4]; if (d.hair) SAVE.hair = +d.hair; if (d.cloth) SAVE.cloth = +d.cloth; save(); UI.title(); return; }
 const a = b.dataset.a;
+if (NEWV && (a === 'start' || a === 'title')) return renew(); if (a === 'gm') return GMQ.answer();
 if (a === 'start') { UI.hide(); start(); } else if (a === 'next') { UI.hide(); G.mode = 'play'; nextStage(); } else if (a === 'stop') { record(); G.mode = 'dead'; UI.end(); } else if (a === 'title') UI.title(); else if (a === 'resume') { G.mode = 'play'; G.p.inv = Math.max(G.p.inv, .8); UI.hide(); } else if (a === 'mute') { SAVE.mute = !SAVE.mute; save(); UI.pause(); }
 });
 let sx = null; ov.addEventListener('pointerdown', e => { sx = G.mode === 'title' ? e.clientX : null; }); ov.addEventListener('pointerup', e => { if (sx === null || G.mode !== 'title') return; const d = e.clientX - sx; sx = null; if (Math.abs(d) > 45) { SAVE.job = JK[(JK.indexOf(SAVE.job) + (d < 0 ? 1 : 3)) % 4]; save(); UI.title(); UI.at = performance.now(); } });
@@ -665,19 +669,58 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('touchmove', e => { if (!e.target.closest('#ov')) e.preventDefault(); }, { passive: false });
 addEventListener('keydown', e => { if (fake(e)) return; if (G.inp && G.mode === 'play' && !e.repeat) { G.inp.key++; G.inp.gap = Math.max(G.inp.gap, G.t - G.inp.last); G.inp.last = G.t; } keys[e.key] = 1; if (e.key === ' ' && G.mode === 'play') { e.preventDefault(); useUlt(); } if (e.key === 'Escape') pause(); }); addEventListener('keyup', e => { keys[e.key] = 0; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else cfgLoad(); });
-function fit() { if (document.activeElement && document.activeElement.id === 'nm') return; const vw = innerWidth, vh = innerHeight, a = cl(vh / vw, 1.5, 2.2); H = Math.round(W * a); const w = Math.min(vw, vh / a); const z = $('#game'); z.style.width = w + 'px'; z.style.height = w * a + 'px'; SC = cl(Math.round(w * (devicePixelRatio || 1) / W), 2, 3); cv.width = W * SC; cv.height = H * SC; z.style.setProperty('--u', w / 360 + 'px'); }
+function fit() { if (document.activeElement && ['nm', 'gmq'].includes(document.activeElement.id)) return; const vw = innerWidth, vh = innerHeight, a = cl(vh / vw, 1.5, 2.2); H = Math.round(W * a); const w = Math.min(vw, vh / a); const z = $('#game'); z.style.width = w + 'px'; z.style.height = w * a + 'px'; SC = cl(Math.round(w * (devicePixelRatio || 1) / W), 2, 3); cv.width = W * SC; cv.height = H * SC; z.style.setProperty('--u', w / 360 + 'px'); }
 ov.addEventListener('focusout', () => setTimeout(fit, 300));
 addEventListener('resize', () => { fit(); if (G.mode === 'title') UI.place(); });
 let last = 0;
 function loop(t) {
 requestAnimationFrame(loop); const dt = Math.min(.034, (t - last) / 1000 || 0); last = t;
 if (G.p && G.mode === 'play') { const v = 250 * dt, p = G.p; if (keys.ArrowLeft) p.tx -= v; if (keys.ArrowRight) p.tx += v; if (keys.ArrowUp) p.ty -= v; if (keys.ArrowDown) p.ty += v; p.tx = cl(p.tx, 14, W - 14); p.ty = cl(p.ty, 60, H - 30); }
-if (G.mode === 'title') { if (G.mobs.length) UI.preview(dt); } else if (!['pause', 'pick', 'ending'].includes(G.mode)) step(dt);
+if (G.mode === 'title') { if (G.mobs.length) UI.preview(dt); } else if (G.mode === 'gm') GMQ.tick(); else if (!['pause', 'pick', 'ending'].includes(G.mode)) step(dt);
 draw(); if (G.p && G.mode === 'play') { x.fillStyle = '#fff'; x.globalAlpha = .85; x.fillRect(W - 28, 13, 4, 15); x.fillRect(W - 20, 13, 4, 15); x.globalAlpha = 1; }
 }
 (async () => {
 await cfgLoad(); setInterval(cfgLoad, 60000);
 await Promise.all(Object.keys(ART).map(k => new Promise(r => { const i = new Image(); i.onload = () => { IMG[k] = i; if (k.slice(0, 2) !== 'bg' && k !== 'logo') { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); WHT[k] = c; } r(); }; i.src = ART[k]; })));
-buildGlow(); jobGlow(); zoneGlow(); if (!JOBS[SAVE.job]) SAVE.job = 'archer'; fit(); UI.title(); document.documentElement.dataset.ready = 1; requestAnimationFrame(loop);
+buildGlow(); jobGlow(); zoneGlow(); if (!JOBS[SAVE.job]) SAVE.job = 'archer'; fit(); UI.title(); try { if (sessionStorage.getItem('dr_new')) { sessionStorage.removeItem('dr_new'); const d = document.createElement('div'); d.className = 'newv'; d.textContent = '새 버전으로 업데이트됐어요'; $('#game').append(d); setTimeout(() => d.remove(), 3000); } } catch (e) {} document.documentElement.dataset.ready = 1; requestAnimationFrame(loop);
 })();
+const DESK = /Windows|Macintosh|X11|CrOS/.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const GMQ = {
+left: 0, at: 0, ty: null,
+reset() { this.ty = { n: 0, paste: false, fake: false, comp: 0, keys: [] }; },
+due() {
+const c = CFG.guard, r = roundNo(); if (!c.on || !c.gm || G.trap || G.sub !== 3 || G.gmr === r) return false;
+if (G.gmk !== r) { G.gmk = r; G.gmz = r === 1 ? c.gmZone : 1 + Math.floor(Math.random() * 3); }
+return G.loop % ZONES.length + 1 === G.gmz;
+},
+open() {
+G.gmr = roundNo(); G.mode = 'gm'; this.left = CFG.guard.gmSec; this.at = performance.now(); this.reset(); sfx('warn'); buzz(60);
+UI.show(`<div class="mid gm"><img src="${rider('sword', 0, 0).toDataURL()}" alt=""><h2>[GM] 관리자</h2><p class="q">유저인가요, 매크로인가요?</p><div class="nm"><input id="gmq" maxlength="12" placeholder="대답하기" aria-label="GM에게 대답하기" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button data-a="gm">대답</button></div><p id="gmh"></p><p class="big" id="gmt">${Math.ceil(this.left)}</p></div>`);
+if (DESK) $('#gmq').focus();
+},
+tick() { const n = performance.now(); this.left -= Math.min(1, (n - this.at) / 1000); this.at = n; const e = $('#gmt'), s = String(Math.max(0, Math.ceil(this.left))); if (e && e.textContent !== s) e.textContent = s; if (this.left <= 0) this.fail('time'); },
+verdict(s) {
+const t = this.ty; if (t.fake) return 'fake'; if (t.paste) return 'paste'; if (!t.n) return 'fake'; if (!DESK) return '';
+if (/[가-힣]/.test(s) && !t.comp && /Chrome|Firefox/.test(navigator.userAgent)) return 'fake';
+const d = t.keys.slice(1).map((k, i) => k - t.keys[i]); if (d.length < 5) return ''; const m = d.reduce((a, b) => a + b, 0) / d.length;
+return m < 45 && Math.sqrt(d.reduce((a, b) => a + (b - m) ** 2, 0) / d.length) < 6 ? 'fake' : '';
+},
+answer() {
+const i = $('#gmq'); if (!i || G.mode !== 'gm') return; const s = i.value.trim(); if (!s) return; const v = this.verdict(s); if (v) return this.fail(v);
+if (!s.includes('유저')) { $('#gmh').textContent = '유저인지 매크로인지 대답해 주세요' + (/^[a-z]+$/i.test(s) ? ' (한/영 키 확인)' : ''); i.value = ''; this.reset(); i.focus(); return; }
+i.blur(); UI.hide(); G.mode = 'play'; sfx('lv'); nextStage(); if (G.mode === 'play') say('확인됐어요', '즐거운 비행 되세요!', 1.8);
+},
+fail(why) { const i = $('#gmq'); if (i) i.blur(); UI.hide(); G.mode = 'play'; G.wt = -99; G.clear = 0; G.pend = 0; G.u = null; G.p.shield = 0; G.trap = { t: 0, n: 0, why: 'gm-' + why }; say('GM의 심판', why === 'time' ? '대답이 없었어요' : '매크로로 판정됐어요', 2.6); sfx('warn'); },
+why() { return { 'gm-time': 'GM의 질문에 시간 안에 대답하지 않았어요', 'gm-paste': 'GM이 매크로로 판정했어요', 'gm-fake': 'GM이 매크로로 판정했어요' }[G.trap.why]; }
+};
+{
+const me = e => e.target.id === 'gmq' && G.mode === 'gm';
+ov.addEventListener('input', e => { if (!me(e)) return; const t = GMQ.ty; if (!e.isTrusted) { t.fake = true; return; } if (!e.target.value) { GMQ.reset(); return; } if (['insertFromPaste', 'insertFromDrop'].includes(e.inputType)) t.paste = true; t.n++; });
+for (const n of ['paste', 'drop']) ov.addEventListener(n, e => { if (me(e)) GMQ.ty.paste = true; });
+ov.addEventListener('compositionstart', e => { if (me(e) && e.isTrusted) GMQ.ty.comp++; });
+ov.addEventListener('keydown', e => {
+if (!me(e)) return; if (!e.isTrusted) GMQ.ty.fake = true; else if (e.key && (e.key.length === 1 || e.key === 'Process')) GMQ.ty.keys.push(performance.now());
+if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); GMQ.answer(); }
+});
+}
 })();

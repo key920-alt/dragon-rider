@@ -3,11 +3,11 @@
 const GUARD = {
   shown(e) { if (!e) return false; const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > .02; },
   sign() {
-    if (navigator.webdriver === true) return 'auto'; if (AUTO.hit && CFG.guard.bait) return 'ai'; if (/Claude-(Agent|User)|HeadlessChrome|ChatGPT-(Agent|User)|Perplexity-User/i.test(navigator.userAgent)) return 'ai'; if (G.inp.fake >= 5) return 'fake';
+    if (navigator.webdriver === true) return 'auto'; if (AUTO.hit && CFG.guard.bait) return 'bait'; if (/Claude-(Agent|User)|HeadlessChrome|ChatGPT-(Agent|User)|Perplexity-User/i.test(navigator.userAgent)) return 'ua'; if (G.inp.fake >= 5) return 'fake';
     for (const q of ['claude-agent-glow-border', 'claude-agent-stop-container', 'claude-agent-stop-button']) if (this.shown(document.getElementById(q))) return 'ai'; return '';
   },
   /* 잘못 켜지지 않게 0.4초 간격으로 두 번 연속 보여야 한다 */
-  watch(dt) { if (!CFG.guard.on || G.trap) return; G.gw = (G.gw || 0) - dt; if (G.gw > 0) return; G.gw = .4; const s = this.sign(); G.gs = s ? (G.gs || 0) + 1 : 0; if (G.gs >= 2) { G.trap = { t: 0, n: 0, why: s }; G.u = null; G.clear = 0; G.pend = 0; G.p.shield = 0; sfx('warn'); } },
+  watch(dt) { if (!CFG.guard.on || G.trap) return; G.gw = (G.gw || 0) - dt; if (G.gw > 0) return; G.gw = .4; const s = this.sign(); G.gs = s ? (G.gs || 0) + 1 : 0; if (G.gs >= 2) { G.trap = { t: 0, n: 0, why: s }; G.u = null; G.clear = 0; G.pend = 0; G.p.shield = 0; sfx('warn'); CAUGHT.add(s); } },
   run(dt) {
     const k = G.trap, p = G.p; if (!k) return; k.t += dt; p.inv = Math.min(p.inv, .15); p.shield = 0; G.pend = 0; k.n -= dt;
     if (k.n <= 0) { k.n = .35; for (let i = 0; i < 14; i++) { const a = Math.PI + (i + Math.random()) * Math.PI / 14; shot(cl(p.x + Math.cos(a) * 260, 4, W - 4), cl(p.y + Math.sin(a) * 340, 4, H - 4), a, 60, 'er', { hm: 1 }); } }

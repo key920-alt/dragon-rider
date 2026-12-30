@@ -3,17 +3,35 @@
   "$board": {
     ".indexOn": ["s"],
     "$key": {
-      ".write": "newData.exists() && (!data.exists() || newData.child('s').val() > data.child('s').val())",
+      ".write": "newData.exists() && (!data.exists() || newData.child('s').val() > data.child('s').val() || (newData.child('s').val() === 0 && data.child('s').val() > 0 && newData.child('o').val() === data.child('s').val()))",
       ".validate": "($board === 'all' || $board.matches(/^w20[0-9]{6}$/)) && $key.matches(/^[a-z0-9]{10}-[a-z0-9]{1,8}-[amsf]$/) && newData.hasChildren(['n','s','j','h','c','l','d','t']) && newData.child('s').val() <= 30000 + newData.child('d').val() * 2000",
       "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 8" },
-      "s": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 2000000" },
+      "s": { ".validate": "newData.isNumber() && (newData.val() > 0 || (newData.val() === 0 && data.exists())) && newData.val() <= 7000000" },
       "j": { ".validate": "newData.isString() && newData.val().matches(/^(archer|mage|sword|fighter)$/)" },
       "h": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
       "c": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
       "l": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99" },
       "d": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3600" },
+      "o": { ".validate": "newData.isNumber() && newData.parent().child('s').val() === 0" },
       "t": { ".validate": "newData.val() === now" },
       "$other": { ".validate": false }
     }
+  }
+},
+"dragonlog": {
+  ".read": false,
+  "$id": {
+    ".write": "!data.exists() && newData.exists()",
+    ".validate": "$id.matches(/^20[0-9]{6}-[0-9]{6}-[a-z0-9]{10}$/) && newData.hasChildren(['name','why','score','t'])",
+    "name": { ".validate": "newData.isString() && newData.val().length <= 8" },
+    "why": { ".validate": "newData.isString() && newData.val().length <= 30" },
+    "score": { ".validate": "newData.isNumber()" },
+    "best": { ".validate": "newData.isNumber()" },
+    "job": { ".validate": "newData.isString() && newData.val().length <= 10" },
+    "stage": { ".validate": "newData.isString() && newData.val().length <= 14" },
+    "sec": { ".validate": "newData.isNumber()" },
+    "browser": { ".validate": "newData.isString() && newData.val().length <= 40" },
+    "t": { ".validate": "newData.val() === now" },
+    "$other": { ".validate": false }
   }
 }

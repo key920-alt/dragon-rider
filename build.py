@@ -1,5 +1,5 @@
 import re,json,subprocess,os
-F=['cfg','art','game','job','zone','guard','rank','draw','ui','gm'];out={}
+F=['cfg','art','game','job','zone','guard','rank','draw','ui','gm','log'];out={}
 for f in F:
     s=open(f'src/{f}.js',encoding='utf8').read();out[f]='\n'.join(l.strip() for l in s.split('\n') if l.strip() and not re.fullmatch(r'/\*.*\*/',l.strip()))
 h=open('src/index.html',encoding='utf8').read();ver=re.search(r"VER = '(.*?)'",out['cfg'])[1]

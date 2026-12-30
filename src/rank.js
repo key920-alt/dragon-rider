@@ -14,7 +14,7 @@ const RANK = {
   async load(tab, force) {
     const b = this.board(tab), q = this.cache[b]; if (q && !force && Date.now() - q.at < 30000) return q.l;
     const r = await this.req(b + '.json?orderBy=%22s%22&limitToLast=400'); if (!r.ok) throw new Error(r.status);
-    const v = await r.json() || {}, l = Object.keys(v).filter(k => v[k] && v[k].n && JOBS[v[k].j] && v[k].s > 0).map(k => Object.assign({ k }, v[k])).sort((a, z) => z.s - a.s || a.t - z.t); this.cache[b] = { at: Date.now(), l }; return l;
+    const v = await r.json() || {}, l = Object.keys(v).filter(k => v[k] && v[k].n && JOBS[v[k].j] && v[k].s >= 0).map(k => Object.assign({ k }, v[k])).sort((a, z) => z.s - a.s || a.t - z.t); this.cache[b] = { at: Date.now(), l }; return l;
   },
   /* 전체 직업에서는 한 사람(폰+이름)의 최고 기록 하나만 보인다 */
   view(l, job) { if (job) return l.filter(r => r.j === job); const s = {}; return l.filter(r => { const u = r.k.slice(0, r.k.lastIndexOf('-')); return s[u] ? false : (s[u] = 1); }); },

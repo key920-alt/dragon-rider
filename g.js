@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const VER = '2026-12-30e';
+const VER = '2026-12-30f';
 const CFG = {
 size: { player: 1, boss: 1, mob: 1 },
 player: { hearts: 3, hitR: 3, grazeR: 20, inv: 1.6, drag: 1.15 },
@@ -30,7 +30,7 @@ elite: { hp: 900, speed: 40, orb: 12, score: 2000, fire: 1.7, shot: 100 }
 },
 boss: { hp: 3300, rage: 0.5, shot: 105, rageK: 1.2, gap: 0.9, warn: 0.7, score: 10000 },
 zone: { windEvery: 9, windTime: 2.4, windForce: 46, iceEvery: 3.3, iceWarn: 0.85, iceSpeed: 400, lavaEvery: 3.2, lavaWarn: 1.3, lavaTime: 0.25, lavaR: 30, darkRate: 0.045, darkMin: 88, darkMax: 380, flameHeal: 0.45, flameEvery: 6.5 },
-guard: { on: true, kill: 3, bait: true, gm: true, gmZone: 1, gmSec: 30 },
+guard: { on: true, kill: 3, wipe: true, wipeTime: false, bait: true, gm: true, gmZone: 1, gmSec: 30 },
 loop: { hp: 0.7, shot: 0.2, shotMax: 2.2, mulMax: 5, heal: 1, dense: 0.3, denseMax: 3 },
 score: { stage: 1000, par: 60, fast: 150, clean: 5000 }
 };
@@ -466,10 +466,10 @@ function revive(b) { b.wait = 1; b.st = 'ash'; b.pt = 2.2; b.hp = 0; b.dive = nu
 const GUARD = {
 shown(e) { if (!e) return false; const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > .02; },
 sign() {
-if (navigator.webdriver === true) return 'auto'; if (AUTO.hit && CFG.guard.bait) return 'ai'; if (/Claude-(Agent|User)|HeadlessChrome|ChatGPT-(Agent|User)|Perplexity-User/i.test(navigator.userAgent)) return 'ai'; if (G.inp.fake >= 5) return 'fake';
+if (navigator.webdriver === true) return 'auto'; if (AUTO.hit && CFG.guard.bait) return 'bait'; if (/Claude-(Agent|User)|HeadlessChrome|ChatGPT-(Agent|User)|Perplexity-User/i.test(navigator.userAgent)) return 'ua'; if (G.inp.fake >= 5) return 'fake';
 for (const q of ['claude-agent-glow-border', 'claude-agent-stop-container', 'claude-agent-stop-button']) if (this.shown(document.getElementById(q))) return 'ai'; return '';
 },
-watch(dt) { if (!CFG.guard.on || G.trap) return; G.gw = (G.gw || 0) - dt; if (G.gw > 0) return; G.gw = .4; const s = this.sign(); G.gs = s ? (G.gs || 0) + 1 : 0; if (G.gs >= 2) { G.trap = { t: 0, n: 0, why: s }; G.u = null; G.clear = 0; G.pend = 0; G.p.shield = 0; sfx('warn'); } },
+watch(dt) { if (!CFG.guard.on || G.trap) return; G.gw = (G.gw || 0) - dt; if (G.gw > 0) return; G.gw = .4; const s = this.sign(); G.gs = s ? (G.gs || 0) + 1 : 0; if (G.gs >= 2) { G.trap = { t: 0, n: 0, why: s }; G.u = null; G.clear = 0; G.pend = 0; G.p.shield = 0; sfx('warn'); CAUGHT.add(s); } },
 run(dt) {
 const k = G.trap, p = G.p; if (!k) return; k.t += dt; p.inv = Math.min(p.inv, .15); p.shield = 0; G.pend = 0; k.n -= dt;
 if (k.n <= 0) { k.n = .35; for (let i = 0; i < 14; i++) { const a = Math.PI + (i + Math.random()) * Math.PI / 14; shot(cl(p.x + Math.cos(a) * 260, 4, W - 4), cl(p.y + Math.sin(a) * 340, 4, H - 4), a, 60, 'er', { hm: 1 }); } }
@@ -490,7 +490,7 @@ async req(p, o) { const c = new AbortController(), t = setTimeout(() => c.abort(
 async load(tab, force) {
 const b = this.board(tab), q = this.cache[b]; if (q && !force && Date.now() - q.at < 30000) return q.l;
 const r = await this.req(b + '.json?orderBy=%22s%22&limitToLast=400'); if (!r.ok) throw new Error(r.status);
-const v = await r.json() || {}, l = Object.keys(v).filter(k => v[k] && v[k].n && JOBS[v[k].j] && v[k].s > 0).map(k => Object.assign({ k }, v[k])).sort((a, z) => z.s - a.s || a.t - z.t); this.cache[b] = { at: Date.now(), l }; return l;
+const v = await r.json() || {}, l = Object.keys(v).filter(k => v[k] && v[k].n && JOBS[v[k].j] && v[k].s >= 0).map(k => Object.assign({ k }, v[k])).sort((a, z) => z.s - a.s || a.t - z.t); this.cache[b] = { at: Date.now(), l }; return l;
 },
 view(l, job) { if (job) return l.filter(r => r.j === job); const s = {}; return l.filter(r => { const u = r.k.slice(0, r.k.lastIndexOf('-')); return s[u] ? false : (s[u] = 1); }); },
 async put(b, k, row) { const r = await this.req(b + '/' + k + '.json', { method: 'PUT', body: JSON.stringify(row) }); if (r.ok) return 'new'; if (row.l > 4) return this.put(b, k, Object.assign({}, row, { l: 4 })); const o = await this.req(b + '/' + k + '.json'); const v = o.ok ? await o.json() : null; if (v && v.s >= row.s) return 'old'; throw new Error(r.status); },
@@ -642,7 +642,7 @@ for (const f of G.fx) { f.t -= dt; if (!f.ring) { f.x += f.vx * dt; f.y += f.vy 
 },
 pick(l) { UI.show(`<div class="mid"><h2>레벨 ${G.lv}</h2><p>스킬을 하나 고르세요</p>${l.map(k => { const s = SK[k], n = G.sk[k] || 0; return `<button class="card" data-k="${k}"><i>${s.i}</i><span><b>${s.n}</b><em>${s.d(n)}</em></span><u>${s.m < 9 ? (n ? 'Lv.' + (n + 1) : '새로움') : ''}</u></button>`; }).join('')}</div>`); UI.at = performance.now(); },
 ending() { UI.show(`<div class="mid"><h2 class="win">${G.won > 1 ? G.won + '회차 ' : ''}클리어!</h2><p>고룡을 물리치고 네 구역에 평화가 찾아왔어요</p><p class="big">${G.score.toLocaleString()}</p><button class="card hot" data-a="next"><i>🐉</i><span><b>${G.won + 1}회차 도전하기</b><em>점수는 이어서 쌓이고, 적이 더 강해져요</em></span></button><button class="card" data-a="stop"><i>🏆</i><span><b>여기서 마치기</b><em>지금 점수를 랭킹에 올려요</em></span></button></div>`); UI.at = performance.now(); },
-end() { UI.show(`<div class="mid"><h2>${G.won ? (G.won > 1 ? G.won + '회차 ' : '') + '클리어!' : stageName() + '에서 쓰러졌어요'}</h2><p class="big">${G.score.toLocaleString()}</p><div class="res"><span>스테이지<b>${stageName()}</b></span><span>최고 점수<b>${SAVE.best.toLocaleString()}</b></span><span>레벨<b>${G.lv}</b></span><span>처치<b>${G.kills}</b></span><span>스친 탄환<b>${G.graze}</b></span><span>위기 탈출<b>${G.saves}</b></span></div><div id="nmbox">${G.trap ? GMQ.why() ? `<p><b>${GMQ.why()}</b><br>이 판은 랭킹에 올릴 수 없어요.</p>` : '<p><b>자동 플레이가 감지됐어요 🤖</b><br>이 판은 랭킹에 올릴 수 없어요.<br>AI 조종이나 자동화 도구를 끄고 다시 해 주세요.</p>' : G.score > 0 ? `<p id="rh">이름을 넣고 랭킹에 올려 보세요</p><div class="nm"><input id="nm" maxlength="8" placeholder="이름 (8자까지)" aria-label="랭킹에 올릴 이름" autocomplete="off" enterkeyhint="done" value="${esc(SAVE.name || '')}"><button id="send" data-a="send">랭킹에 올리기</button></div>` : ''}</div><button class="go" data-a="start">다시 하기</button><button class="sub" data-a="title">처음 화면</button></div>`); UI.at = performance.now(); if (G.score > 0 && !G.trap) RANK.hint(); },
+end() { UI.show(`<div class="mid"><h2>${G.won ? (G.won > 1 ? G.won + '회차 ' : '') + '클리어!' : stageName() + '에서 쓰러졌어요'}</h2><p class="big">${G.score.toLocaleString()}</p><div class="res"><span>스테이지<b>${stageName()}</b></span><span>최고 점수<b>${SAVE.best.toLocaleString()}</b></span><span>레벨<b>${G.lv}</b></span><span>처치<b>${G.kills}</b></span><span>스친 탄환<b>${G.graze}</b></span><span>위기 탈출<b>${G.saves}</b></span></div><div id="nmbox">${G.trap ? `<p><b>${GMQ.why() || '자동 플레이가 감지됐어요 🤖'}</b><br>이 판은 랭킹에 반영되지 않아요.${CAUGHT.wipes(G.trap.why) ? '<br><b class="rd">랭킹에 있던 내 점수도 0점으로 초기화돼요.</b>' : ''}</p>` : G.score > 0 ? `<p id="rh">이름을 넣고 랭킹에 올려 보세요</p><div class="nm"><input id="nm" maxlength="8" placeholder="이름 (8자까지)" aria-label="랭킹에 올릴 이름" autocomplete="off" enterkeyhint="done" value="${esc(SAVE.name || '')}"><button id="send" data-a="send">랭킹에 올리기</button></div>` : ''}</div><button class="go" data-a="start">다시 하기</button><button class="sub" data-a="title">처음 화면</button></div>`); UI.at = performance.now(); if (G.score > 0 && !G.trap) RANK.hint(); },
 pause() { UI.show(`<div class="mid"><h2>잠깐 멈췄어요</h2><button class="go" data-a="resume">계속하기</button><button class="sub" data-a="mute">${SAVE.mute ? '소리 켜기' : '소리 끄기'}</button><button class="sub" data-a="title">그만하기</button></div>`); }
 };
 ov.addEventListener('click', e => { if (!e.isTrusted) return;
@@ -683,7 +683,7 @@ draw(); if (G.p && G.mode === 'play') { x.fillStyle = '#fff'; x.globalAlpha = .8
 (async () => {
 await cfgLoad(); setInterval(cfgLoad, 60000);
 await Promise.all(Object.keys(ART).map(k => new Promise(r => { const i = new Image(); i.onload = () => { IMG[k] = i; if (k.slice(0, 2) !== 'bg' && k !== 'logo') { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); WHT[k] = c; } r(); }; i.src = ART[k]; })));
-buildGlow(); jobGlow(); zoneGlow(); if (!JOBS[SAVE.job]) SAVE.job = 'archer'; fit(); UI.title(); try { if (sessionStorage.getItem('dr_new')) { sessionStorage.removeItem('dr_new'); const d = document.createElement('div'); d.className = 'newv'; d.textContent = '새 버전으로 업데이트됐어요'; $('#game').append(d); setTimeout(() => d.remove(), 3000); } } catch (e) {} document.documentElement.dataset.ready = 1; requestAnimationFrame(loop);
+buildGlow(); jobGlow(); zoneGlow(); if (!JOBS[SAVE.job]) SAVE.job = 'archer'; fit(); UI.title(); try { if (sessionStorage.getItem('dr_new')) { sessionStorage.removeItem('dr_new'); const d = document.createElement('div'); d.className = 'newv'; d.textContent = '새 버전으로 업데이트됐어요'; $('#game').append(d); setTimeout(() => d.remove(), 3000); } } catch (e) {} document.documentElement.dataset.ready = 1; requestAnimationFrame(loop); CAUGHT.send();
 })();
 const DESK = /Windows|Macintosh|X11|CrOS/.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const GMQ = {
@@ -711,7 +711,7 @@ const i = $('#gmq'); if (!i || G.mode !== 'gm') return; const s = i.value.trim()
 if (!s.includes('유저')) { $('#gmh').textContent = '유저인지 매크로인지 대답해 주세요' + (/^[a-z]+$/i.test(s) ? ' (한/영 키 확인)' : ''); i.value = ''; this.reset(); i.focus(); return; }
 i.blur(); UI.hide(); G.mode = 'play'; sfx('lv'); nextStage(); if (G.mode === 'play') say('확인됐어요', '즐거운 비행 되세요!', 1.8);
 },
-fail(why) { const i = $('#gmq'); if (i) i.blur(); UI.hide(); G.mode = 'play'; G.wt = -99; G.clear = 0; G.pend = 0; G.u = null; G.p.shield = 0; G.trap = { t: 0, n: 0, why: 'gm-' + why }; say('GM의 심판', why === 'time' ? '대답이 없었어요' : '매크로로 판정됐어요', 2.6); sfx('warn'); },
+fail(why) { const i = $('#gmq'); if (i) i.blur(); UI.hide(); G.mode = 'play'; G.wt = -99; G.clear = 0; G.pend = 0; G.u = null; G.p.shield = 0; G.trap = { t: 0, n: 0, why: 'gm-' + why }; CAUGHT.add('gm-' + why); say('GM의 심판', why === 'time' ? '대답이 없었어요' : '매크로로 판정됐어요', 2.6); sfx('warn'); },
 why() { return { 'gm-time': 'GM의 질문에 시간 안에 대답하지 않았어요', 'gm-paste': 'GM이 매크로로 판정했어요', 'gm-fake': 'GM이 매크로로 판정했어요' }[G.trap.why]; }
 };
 {
@@ -730,4 +730,29 @@ const b = $('#au');
 b.addEventListener('pointerdown', e => { const r = b.getBoundingClientRect(); if (e.isTrusted && Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < 1) AUTO.hit = true; else if (G.mode === 'play') down(e); });
 b.addEventListener('click', e => { if (!e.isTrusted || !e.detail) AUTO.hit = true; });
 }
+const WHY = { auto: '자동화 브라우저', fake: '가짜 터치', ai: 'AI 조종 표시', ua: 'AI 브라우저', bait: 'AI 전용 버튼 누름', 'gm-paste': 'GM: 붙여넣기', 'gm-fake': 'GM: 자동 입력', 'gm-time': 'GM: 시간 초과' };
+const CAUGHT = {
+wipes: w => CFG.guard.wipe && (w !== 'gm-time' || CFG.guard.wipeTime),
+browser() { const u = navigator.userAgent, m = u.match(/(KAKAOTALK|SamsungBrowser|Whale|NAVER|Instagram|EdgA?|OPR|Firefox|Claude-Agent|Claude-User|HeadlessChrome|ChatGPT-\w+|Perplexity-User|CriOS|Chrome)\/?[ ]?(\d*)/g) || []; const b = m.find(k => !/^Chrome/.test(k)) || m[0] || (/Safari/.test(u) ? 'Safari' : '?'); return ((/Android/.test(u) ? '안드로이드 ' : /iPhone|iPad/.test(u) ? '아이폰 ' : 'PC ') + b).slice(0, 40); },
+add(why) {
+const at = Date.now(), d = new Date(at + 9 * 36e5).toISOString().replace(/[-:]/g, ''), wipe = this.wipes(why);
+const l = SAVE.cu = (SAVE.cu || []).slice(-4); l.push({ id: d.slice(0, 8) + '-' + d.slice(9, 15) + '-' + RANK.pid(), at, n: SAVE.name || '', wipe, log: { name: SAVE.name || '', why: WHY[why] || why, score: Math.round(G.score), best: SAVE.best, job: G.job, stage: stageName(), sec: Math.round(G.t), browser: this.browser() } });
+if (wipe) { SAVE.best = 0; SAVE.top = 0; SAVE.stage = ''; } save(); this.send();
+},
+async zero(b, k, at) {
+const p = b + '/' + k + '.json', r = await RANK.req(p); if (!r.ok) throw new Error(r.status); const v = await r.json(); if (!v || !(v.s > 0) || v.t > at) return;
+const o = Object.assign({}, v, { s: 0, o: v.s, t: { '.sv': 'timestamp' } }), q = await RANK.req(p, { method: 'PUT', body: JSON.stringify(o), keepalive: true }); if (!q.ok) throw new Error(q.status);
+},
+async send() {
+if (window.OFFLINE || this.busy || !SAVE.cu || !SAVE.cu.length) return; this.busy = true;
+try {
+for (const e of [...SAVE.cu]) {
+let ok = true;
+if (e.wipe && e.n) { const r = await Promise.allSettled(['all', RANK.week(e.at)].flatMap(b => JK.map(j => this.zero(b, RANK.key(e.n, j), e.at)))); if (r.some(q => q.status === 'rejected')) ok = false; RANK.cache = {}; }
+if (e.log) { const r = await RANK.req('../dragonlog/' + e.id + '.json', { method: 'PUT', body: JSON.stringify(Object.assign({ t: { '.sv': 'timestamp' } }, e.log)), keepalive: true }); if (r.ok) { e.log = null; save(); } else ok = false; }
+if (ok) { SAVE.cu = SAVE.cu.filter(q => q !== e); save(); }
+}
+} catch (_) {} finally { this.busy = false; }
+}
+};
 })();

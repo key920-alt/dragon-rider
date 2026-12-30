@@ -9,7 +9,7 @@ function bgDraw() {
   const t = performance.now() / 1000; for (const f of FLY) { const a = .35 + .35 * Math.sin(t * 2 + f.p), q = (f.y * H + (G.bgy || 0) * f.s * (z.snow ? 2.2 : z.ember ? -.7 : .9)) % (H + 10), Y = (q + H + 10) % (H + 10) - 5; x.globalAlpha = z.snow ? .75 : a; x.fillStyle = z.fly[f.c === '#5affc8' ? 0 : 1]; x.fillRect(f.x + Math.sin(t + f.p) * 8, Y, 2, 2); } x.globalAlpha = 1;
 }
 function drawPlayer(X, Y, k = 1, still) {
-  const t = performance.now() / 1000, p = G.p, st = p ? stage() : 0, f = 'dragon' + [0, 1, 2, 3][(t * 7 | 0) % 4], s = k * CFG.size.player;
+  const t = performance.now() / 1000, p = G.p, st = p ? stage() : 0, f = (G.king && CFG.king.dragon ? 'kdragon' : 'dragon') + [0, 1, 2, 3][(t * 7 | 0) % 4], s = k * CFG.size.player;
   if (st >= 4) { x.globalCompositeOperation = 'lighter'; glow(GLOW['h_' + jid()], X, Y, 1.7 + Math.sin(t * 8) * .15); x.globalCompositeOperation = 'source-over'; }
   if (!still && p.inv > 0 && !G.u && !(G.clear > 0) && (t * 16 | 0) % 2) x.globalAlpha = .45;
   spr(f, X, Y, s); { const r = rider(), w = r.width * .82 * s, h = r.height * .82 * s; x.drawImage(r, Math.round((X - .6 * s - w / 2) * SC) / SC, Math.round((Y - 2.2 * s - h / 2) * SC) / SC, w, h); } x.globalAlpha = 1;

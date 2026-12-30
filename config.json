@@ -198,6 +198,10 @@
     "gmZone": 1,
     "gmSec": 30
   },
+  "king": {
+    "crown": true,
+    "dragon": true
+  },
   "loop": {
     "hp": 0.7,
     "shot": 0.2,

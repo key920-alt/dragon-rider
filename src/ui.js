@@ -3,7 +3,7 @@ const $ = s => document.querySelector(s), ov = $('#ov');
 const UI = {
   show(h) { ov.innerHTML = h; ov.hidden = false; }, hide() { ov.hidden = true; ov.innerHTML = ''; },
   title() {
-    G = window.G = Object.assign(fresh('title'), { bgy: G.bgy || 0 }); UI.demo = 0;
+    G = window.G = Object.assign(fresh('title'), { bgy: G.bgy || 0 }); UI.demo = 0; if (document.documentElement.dataset.ready) KING.check();
     const i = JK.indexOf(SAVE.job), sw = (l, n, k) => `<div class="sw"><span>${k === 'hair' ? '머리' : '옷'}</span>${l.map((c, j) => `<button data-${k}="${j}" aria-label="${n[j]}" class="${SAVE[k] === j ? 'on' : ''}" style="--c:${c}"></button>`).join('')}</div>`;
     UI.show(`<div class="top"><h1><img src="${ART.logo}" alt="InnerPeace"></h1><strong>드래곤라이더</strong></div>
       <button class="arr l" data-m="-1" aria-label="이전 직업">‹</button><button class="arr r" data-m="1" aria-label="다음 직업">›</button>
@@ -64,5 +64,5 @@ function loop(t) {
 (async () => {
   await cfgLoad(); setInterval(cfgLoad, 60000);
   await Promise.all(Object.keys(ART).map(k => new Promise(r => { const i = new Image(); i.onload = () => { IMG[k] = i; if (k.slice(0, 2) !== 'bg' && k !== 'logo') { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); WHT[k] = c; } r(); }; i.src = ART[k]; })));
-  buildGlow(); jobGlow(); zoneGlow(); if (!JOBS[SAVE.job]) SAVE.job = 'archer'; fit(); UI.title(); try { if (sessionStorage.getItem('dr_new')) { sessionStorage.removeItem('dr_new'); const d = document.createElement('div'); d.className = 'newv'; d.textContent = '새 버전으로 업데이트됐어요'; $('#game').append(d); setTimeout(() => d.remove(), 3000); } } catch (e) {} window.READY = true; requestAnimationFrame(loop); CAUGHT.send();
+  KING.paint(); buildGlow(); jobGlow(); zoneGlow(); if (!JOBS[SAVE.job]) SAVE.job = 'archer'; fit(); UI.title(); try { if (sessionStorage.getItem('dr_new')) { sessionStorage.removeItem('dr_new'); const d = document.createElement('div'); d.className = 'newv'; d.textContent = '새 버전으로 업데이트됐어요'; $('#game').append(d); setTimeout(() => d.remove(), 3000); } } catch (e) {} window.READY = true; requestAnimationFrame(loop); CAUGHT.send(); KING.check(); setInterval(() => { if (G.mode === 'title') KING.check(); }, 60000);
 })();

@@ -55,7 +55,7 @@ const D = window.DBG = { god: false, bot: null, stats: {} };
 const sizeB = () => CFG.size.boss;
 
 function fresh(mode) {
-  return { mode, job: SAVE.job, combo: 0, comboT: 0, t: 0, sub: 1, tl: {}, bs: [], inp: { n: 0, far: 0, fake: 0, key: 0, gap: 0, last: 0, sv: [] }, hz: [], gust: null, dark: 0, flames: [], zt: { wind: 4, ice: 2, lava: 2, flame: 4 }, run: 0, loop: 0, wt: 0, spawnT: 1.2, elite: false, score: 0, kills: 0, hits: 0, ults: 0, saves: 0, graze: 0,
+  return { mode, king: KING.on, job: SAVE.job, combo: 0, comboT: 0, t: 0, sub: 1, tl: {}, bs: [], inp: { n: 0, far: 0, fake: 0, key: 0, gap: 0, last: 0, sv: [] }, hz: [], gust: null, dark: 0, flames: [], zt: { wind: 4, ice: 2, lava: 2, flame: 4 }, run: 0, loop: 0, wt: 0, spawnT: 1.2, elite: false, score: 0, kills: 0, hits: 0, ults: 0, saves: 0, graze: 0,
     p: { x: W / 2, y: H * .78, tx: W / 2, ty: H * .78, hp: CFG.player.hearts, inv: 1, shield: 0, fire: 0, br: 1.5, brOn: 0, brT: 0, vx: 0, hom: 0 },
     lv: 1, xp: 0, sk: {}, ult: CFG.ult.start, g: 0, u: null, pend: 0,
     mobs: [], eb: [], pb: [], orbs: [], fx: [], txt: [], boss: null, shake: 0, flash: 0, bgy: 0, banner: null };

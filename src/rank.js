@@ -25,7 +25,7 @@ const RANK = {
   },
   stg(l) { const a = Math.floor(l + .001), b = Math.round((l - a) * 10); if (!b) return a + '구역'; const r = Math.floor((a - 1) / 4) + 1; return (r > 1 ? r + '회차 ' : '') + ((a - 1) % 4 + 1) + '-' + b; },
   face(r) { const id = r.j + (HAIRS[r.h] ? r.h : 0) + (CLOTHS[r.c] ? r.c : 0); this.fc = this.fc || {}; return this.fc[id] || (this.fc[id] = rider(r.j, HAIRS[r.h] ? r.h : 0, CLOTHS[r.c] ? r.c : 0).toDataURL()); },
-  row(r, i, me) { return `<li class="${me ? 'me' : ''} ${i < 3 ? 'r' + (i + 1) : ''}"><b>${i + 1}</b><img src="${this.face(r)}" alt="${JOBS[r.j].n}"><span>${esc(r.n)}<em>${JOBS[r.j].n} · ${this.stg(r.l)}</em></span><strong>${Number(r.s).toLocaleString()}</strong></li>`; },
+  row(r, i, me) { return `<li class="${me ? 'me' : ''} ${i < 3 ? 'r' + (i + 1) : ''}"><b>${i + 1}</b><img src="${this.face(r)}" alt="${JOBS[r.j].n}"><span>${!i && r.s > 0 && CFG.king.crown ? KING.crown() : ''}${esc(r.n)}<em>${JOBS[r.j].n} · ${this.stg(r.l)}</em></span><strong>${Number(r.s).toLocaleString()}</strong></li>`; },
   mine(r) { return !!SAVE.pid && r.k.startsWith(SAVE.pid + '-'); },
   async open() {
     const seg = (a, f, cur) => a.map(([k, n]) => `<button data-${f}="${k}" class="${cur === k ? 'on' : ''}" style="--c:${f === 'rj' && k ? JOBS[k].c : '#ffd23c'}">${n}</button>`).join('');
@@ -42,7 +42,7 @@ const RANK = {
     const g = G; g.sending = true; b.disabled = true; b.textContent = '올리는 중'; SAVE.name = n; save(); i.blur();
     try {
       const r = await this.send(n); g.sent = true; if (g !== G) return; const l = this.view(await this.load('w', true), ''), u = r.k.slice(0, r.k.lastIndexOf('-')), p = l.findIndex(q => q.k.startsWith(u + '-'));
-      if (g !== G || !$('#nmbox')) return; $('#nmbox').innerHTML = `<p id="rh">${r.w === 'old' ? '예전 기록이 더 높아서 그대로 두었어요.<br>' : ''}<b>${esc(n)}</b> 님은 이번 주 <b>${p + 1}위</b>${p > 0 ? `<br>${p}위와 ${(l[p - 1].s - l[p].s).toLocaleString()}점 차이` : '예요!'}</p><button class="go gold" data-a="rank">랭킹 보기</button>`; sfx('lv');
+      if (g !== G || !$('#nmbox')) return; $('#nmbox').innerHTML = `<p id="rh">${r.w === 'old' ? '예전 기록이 더 높아서 그대로 두었어요.<br>' : ''}<b>${esc(n)}</b> 님은 이번 주 <b>${p + 1}위</b>${p > 0 ? `<br>${p}위와 ${(l[p - 1].s - l[p].s).toLocaleString()}점 차이` : '예요!'}</p><button class="go gold" data-a="rank">랭킹 보기</button>`; sfx('lv'); KING.check();
     } catch (e) { if (g === G && $('#rh')) { $('#rh').textContent = '올리지 못했어요. 다시 눌러 주세요.'; b.disabled = false; b.textContent = '다시 올리기'; } } finally { g.sending = false; }
   }
 };

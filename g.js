@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const VER = '2026-12-30g';
+const VER = '2026-12-30h';
 const CFG = {
 size: { player: 1, boss: 1, mob: 1 },
 player: { hearts: 3, hitR: 3, grazeR: 20, inv: 1.6, drag: 1.15 },
@@ -31,6 +31,7 @@ elite: { hp: 900, speed: 40, orb: 12, score: 2000, fire: 1.7, shot: 100 }
 boss: { hp: 3300, rage: 0.5, shot: 105, rageK: 1.2, gap: 0.9, warn: 0.7, score: 10000 },
 zone: { windEvery: 9, windTime: 2.4, windForce: 46, iceEvery: 3.3, iceWarn: 0.85, iceSpeed: 400, lavaEvery: 3.2, lavaWarn: 1.3, lavaTime: 0.25, lavaR: 30, darkRate: 0.045, darkMin: 88, darkMax: 380, flameHeal: 0.45, flameEvery: 6.5 },
 guard: { on: true, kill: 3, wipe: true, wipeTime: false, passBest: 500000, bait: true, gm: true, gmZone: 1, gmSec: 30 },
+king: { crown: true, dragon: true },
 loop: { hp: 0.7, shot: 0.2, shotMax: 2.2, mulMax: 5, heal: 1, dense: 0.3, denseMax: 3 },
 score: { stage: 1000, par: 60, fast: 150, clean: 5000 }
 };
@@ -98,7 +99,7 @@ heal:   { n: '요정의 이슬', d: () => '하트 1개 회복', i: '💗', m: 9 
 let G = { mode: 'title', t: 0 };
 const sizeB = () => CFG.size.boss;
 function fresh(mode) {
-return { mode, job: SAVE.job, combo: 0, comboT: 0, t: 0, sub: 1, tl: {}, bs: [], inp: { n: 0, far: 0, fake: 0, key: 0, gap: 0, last: 0, sv: [] }, hz: [], gust: null, dark: 0, flames: [], zt: { wind: 4, ice: 2, lava: 2, flame: 4 }, run: 0, loop: 0, wt: 0, spawnT: 1.2, elite: false, score: 0, kills: 0, hits: 0, ults: 0, saves: 0, graze: 0,
+return { mode, king: KING.on, job: SAVE.job, combo: 0, comboT: 0, t: 0, sub: 1, tl: {}, bs: [], inp: { n: 0, far: 0, fake: 0, key: 0, gap: 0, last: 0, sv: [] }, hz: [], gust: null, dark: 0, flames: [], zt: { wind: 4, ice: 2, lava: 2, flame: 4 }, run: 0, loop: 0, wt: 0, spawnT: 1.2, elite: false, score: 0, kills: 0, hits: 0, ults: 0, saves: 0, graze: 0,
 p: { x: W / 2, y: H * .78, tx: W / 2, ty: H * .78, hp: CFG.player.hearts, inv: 1, shield: 0, fire: 0, br: 1.5, brOn: 0, brT: 0, vx: 0, hom: 0 },
 lv: 1, xp: 0, sk: {}, ult: CFG.ult.start, g: 0, u: null, pend: 0,
 mobs: [], eb: [], pb: [], orbs: [], fx: [], txt: [], boss: null, shake: 0, flash: 0, bgy: 0, banner: null };
@@ -500,7 +501,7 @@ const w = await this.put(this.week(), k, row), a = await this.put('all', k, row)
 },
 stg(l) { const a = Math.floor(l + .001), b = Math.round((l - a) * 10); if (!b) return a + '구역'; const r = Math.floor((a - 1) / 4) + 1; return (r > 1 ? r + '회차 ' : '') + ((a - 1) % 4 + 1) + '-' + b; },
 face(r) { const id = r.j + (HAIRS[r.h] ? r.h : 0) + (CLOTHS[r.c] ? r.c : 0); this.fc = this.fc || {}; return this.fc[id] || (this.fc[id] = rider(r.j, HAIRS[r.h] ? r.h : 0, CLOTHS[r.c] ? r.c : 0).toDataURL()); },
-row(r, i, me) { return `<li class="${me ? 'me' : ''} ${i < 3 ? 'r' + (i + 1) : ''}"><b>${i + 1}</b><img src="${this.face(r)}" alt="${JOBS[r.j].n}"><span>${esc(r.n)}<em>${JOBS[r.j].n} · ${this.stg(r.l)}</em></span><strong>${Number(r.s).toLocaleString()}</strong></li>`; },
+row(r, i, me) { return `<li class="${me ? 'me' : ''} ${i < 3 ? 'r' + (i + 1) : ''}"><b>${i + 1}</b><img src="${this.face(r)}" alt="${JOBS[r.j].n}"><span>${!i && r.s > 0 && CFG.king.crown ? KING.crown() : ''}${esc(r.n)}<em>${JOBS[r.j].n} · ${this.stg(r.l)}</em></span><strong>${Number(r.s).toLocaleString()}</strong></li>`; },
 mine(r) { return !!SAVE.pid && r.k.startsWith(SAVE.pid + '-'); },
 async open() {
 const seg = (a, f, cur) => a.map(([k, n]) => `<button data-${f}="${k}" class="${cur === k ? 'on' : ''}" style="--c:${f === 'rj' && k ? JOBS[k].c : '#ffd23c'}">${n}</button>`).join('');
@@ -516,7 +517,7 @@ if (G.sent || G.sending || G.trap) return; const i = $('#nm'), n = this.clean(i.
 const g = G; g.sending = true; b.disabled = true; b.textContent = '올리는 중'; SAVE.name = n; save(); i.blur();
 try {
 const r = await this.send(n); g.sent = true; if (g !== G) return; const l = this.view(await this.load('w', true), ''), u = r.k.slice(0, r.k.lastIndexOf('-')), p = l.findIndex(q => q.k.startsWith(u + '-'));
-if (g !== G || !$('#nmbox')) return; $('#nmbox').innerHTML = `<p id="rh">${r.w === 'old' ? '예전 기록이 더 높아서 그대로 두었어요.<br>' : ''}<b>${esc(n)}</b> 님은 이번 주 <b>${p + 1}위</b>${p > 0 ? `<br>${p}위와 ${(l[p - 1].s - l[p].s).toLocaleString()}점 차이` : '예요!'}</p><button class="go gold" data-a="rank">랭킹 보기</button>`; sfx('lv');
+if (g !== G || !$('#nmbox')) return; $('#nmbox').innerHTML = `<p id="rh">${r.w === 'old' ? '예전 기록이 더 높아서 그대로 두었어요.<br>' : ''}<b>${esc(n)}</b> 님은 이번 주 <b>${p + 1}위</b>${p > 0 ? `<br>${p}위와 ${(l[p - 1].s - l[p].s).toLocaleString()}점 차이` : '예요!'}</p><button class="go gold" data-a="rank">랭킹 보기</button>`; sfx('lv'); KING.check();
 } catch (e) { if (g === G && $('#rh')) { $('#rh').textContent = '올리지 못했어요. 다시 눌러 주세요.'; b.disabled = false; b.textContent = '다시 올리기'; } } finally { g.sending = false; }
 }
 };
@@ -530,7 +531,7 @@ if (G.loop >= ZONES.length) { x.fillStyle = 'rgba(90,0,30,.2)'; x.fillRect(0, 0,
 const t = performance.now() / 1000; for (const f of FLY) { const a = .35 + .35 * Math.sin(t * 2 + f.p), q = (f.y * H + (G.bgy || 0) * f.s * (z.snow ? 2.2 : z.ember ? -.7 : .9)) % (H + 10), Y = (q + H + 10) % (H + 10) - 5; x.globalAlpha = z.snow ? .75 : a; x.fillStyle = z.fly[f.c === '#5affc8' ? 0 : 1]; x.fillRect(f.x + Math.sin(t + f.p) * 8, Y, 2, 2); } x.globalAlpha = 1;
 }
 function drawPlayer(X, Y, k = 1, still) {
-const t = performance.now() / 1000, p = G.p, st = p ? stage() : 0, f = 'dragon' + [0, 1, 2, 3][(t * 7 | 0) % 4], s = k * CFG.size.player;
+const t = performance.now() / 1000, p = G.p, st = p ? stage() : 0, f = (G.king && CFG.king.dragon ? 'kdragon' : 'dragon') + [0, 1, 2, 3][(t * 7 | 0) % 4], s = k * CFG.size.player;
 if (st >= 4) { x.globalCompositeOperation = 'lighter'; glow(GLOW['h_' + jid()], X, Y, 1.7 + Math.sin(t * 8) * .15); x.globalCompositeOperation = 'source-over'; }
 if (!still && p.inv > 0 && !G.u && !(G.clear > 0) && (t * 16 | 0) % 2) x.globalAlpha = .45;
 spr(f, X, Y, s); { const r = rider(), w = r.width * .82 * s, h = r.height * .82 * s; x.drawImage(r, Math.round((X - .6 * s - w / 2) * SC) / SC, Math.round((Y - 2.2 * s - h / 2) * SC) / SC, w, h); } x.globalAlpha = 1;
@@ -624,7 +625,7 @@ const $ = s => document.querySelector(s), ov = $('#ov');
 const UI = {
 show(h) { ov.innerHTML = h; ov.hidden = false; }, hide() { ov.hidden = true; ov.innerHTML = ''; },
 title() {
-G = Object.assign(fresh('title'), { bgy: G.bgy || 0 }); UI.demo = 0;
+G = Object.assign(fresh('title'), { bgy: G.bgy || 0 }); UI.demo = 0; if (document.documentElement.dataset.ready) KING.check();
 const i = JK.indexOf(SAVE.job), sw = (l, n, k) => `<div class="sw"><span>${k === 'hair' ? '머리' : '옷'}</span>${l.map((c, j) => `<button data-${k}="${j}" aria-label="${n[j]}" class="${SAVE[k] === j ? 'on' : ''}" style="--c:${c}"></button>`).join('')}</div>`;
 UI.show(`<div class="top"><h1><img src="${ART.logo}" alt="InnerPeace"></h1><strong>드래곤라이더</strong></div>
 <button class="arr l" data-m="-1" aria-label="이전 직업">‹</button><button class="arr r" data-m="1" aria-label="다음 직업">›</button>
@@ -683,7 +684,7 @@ draw(); if (G.p && G.mode === 'play') { x.fillStyle = '#fff'; x.globalAlpha = .8
 (async () => {
 await cfgLoad(); setInterval(cfgLoad, 60000);
 await Promise.all(Object.keys(ART).map(k => new Promise(r => { const i = new Image(); i.onload = () => { IMG[k] = i; if (k.slice(0, 2) !== 'bg' && k !== 'logo') { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); WHT[k] = c; } r(); }; i.src = ART[k]; })));
-buildGlow(); jobGlow(); zoneGlow(); if (!JOBS[SAVE.job]) SAVE.job = 'archer'; fit(); UI.title(); try { if (sessionStorage.getItem('dr_new')) { sessionStorage.removeItem('dr_new'); const d = document.createElement('div'); d.className = 'newv'; d.textContent = '새 버전으로 업데이트됐어요'; $('#game').append(d); setTimeout(() => d.remove(), 3000); } } catch (e) {} document.documentElement.dataset.ready = 1; requestAnimationFrame(loop); CAUGHT.send();
+KING.paint(); buildGlow(); jobGlow(); zoneGlow(); if (!JOBS[SAVE.job]) SAVE.job = 'archer'; fit(); UI.title(); try { if (sessionStorage.getItem('dr_new')) { sessionStorage.removeItem('dr_new'); const d = document.createElement('div'); d.className = 'newv'; d.textContent = '새 버전으로 업데이트됐어요'; $('#game').append(d); setTimeout(() => d.remove(), 3000); } } catch (e) {} document.documentElement.dataset.ready = 1; requestAnimationFrame(loop); CAUGHT.send(); KING.check(); setInterval(() => { if (G.mode === 'title') KING.check(); }, 60000);
 })();
 const DESK = /Windows|Macintosh|X11|CrOS/.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const GMQ = {
@@ -754,6 +755,18 @@ if (e.log) { const r = await RANK.req('../dragonlog/' + e.id + '.json', { method
 if (ok) { SAVE.cu = SAVE.cu.filter(q => q !== e); save(); }
 }
 } catch (_) {} finally { this.busy = false; }
+}
+};
+const KING = {
+on: false, img: '',
+async check(force) { if (window.OFFLINE || !CFG.king.dragon) return; try { const l = RANK.view(await RANK.load('w', force), ''); this.on = !!l[0] && l[0].s > 0 && RANK.mine(l[0]); if (G.mode === 'title') G.king = this.on; } catch (e) {} },
+crown() {
+if (!this.img) { const P = { o: '#5a3208', a: '#ffd23c', b: '#fff3a0', c: '#e09a1c', r: '#ff4a5e', u: '#4ac8ff' }, r = ['o.....o.....o', 'oo...oao...oo', 'oao..oao..oao', 'obao.oao.oaco', 'obbaoabaoaaco', 'obaaabaaaaaco', 'obaaraauaraco', 'obaaaaaaaaaco', 'occcccccccc' + 'co', 'ooooooooooooo']; const c = document.createElement('canvas'); c.width = 13; c.height = 10; const g = c.getContext('2d'); r.forEach((s, y) => [...s].forEach((q, i) => { if (P[q]) { g.fillStyle = P[q]; g.fillRect(i, y, 1, 1); } })); this.img = c.toDataURL(); }
+return `<img class="cr" src="${this.img}" alt="1위 왕관">`;
+},
+paint() {
+const h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), M = [['#8a2436', '#eeb02e'], ['#571628', '#ac6c1c'], ['#ff6a4a', '#fff6b8'], ['#6c1c34', '#a85c1a'], ['#c8402e', '#ffd65a'], ['#ffcf7a', '#fffbe6'], ['#ffff80', '#d8342c']].map(a => a.map(h));
+for (let k = 0; k < 4; k++) { const i = IMG['dragon' + k], c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let q = 0; q < a.length; q += 4) for (const [f, t] of M) if (a[q] === f[0] && a[q + 1] === f[1] && a[q + 2] === f[2]) { a[q] = t[0]; a[q + 1] = t[1]; a[q + 2] = t[2]; break; } g.putImageData(d, 0, 0); IMG['kdragon' + k] = c; }
 }
 };
 })();

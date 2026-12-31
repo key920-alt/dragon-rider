@@ -30,8 +30,8 @@ window.CFG = {
   },
   boss: { hp: 3300, rage: 0.5, shot: 105, rageK: 1.2, gap: 0.9, warn: 0.7, score: 10000 },
   zone: { windEvery: 9, windTime: 2.4, windForce: 46, iceEvery: 3.3, iceWarn: 0.85, iceSpeed: 400, lavaEvery: 3.2, lavaWarn: 1.3, lavaTime: 0.25, lavaR: 30, darkRate: 0.045, darkMin: 88, darkMax: 380, flameHeal: 0.45, flameEvery: 6.5 },
-  guard: { on: true, kill: 3, wipe: true, wipeTime: false, passBest: 500000, bait: true, gm: true, gmZone: 1, gmSec: 30 },
-  king: { crown: true, dragon: true, wait: 'tkdei4gidy' },
+  guard: { on: true, kill: 3, wipe: true, wipeTime: false, passBest: 500000, bait: true, gm: false, gmZone: 1, gmSec: 30 },
+  king: { crown: true, dragon: true, wait: '' },
   loop: { hp: 0.7, shot: 0.2, shotMax: 2.2, mulMax: 5, heal: 1, dense: 0.3, denseMax: 3 },
   score: { stage: 1000, par: 60, fast: 150, clean: 5000 }
 };

@@ -194,14 +194,14 @@
     "wipeTime": false,
     "passBest": 500000,
     "bait": true,
-    "gm": true,
+    "gm": false,
     "gmZone": 1,
     "gmSec": 30
   },
   "king": {
     "crown": true,
     "dragon": true,
-    "wait": "tkdei4gidy"
+    "wait": ""
   },
   "loop": {
     "hp": 0.7,

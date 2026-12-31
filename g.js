@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const VER = '2026-12-30h';
+const VER = '2026-12-31a';
 const CFG = {
 size: { player: 1, boss: 1, mob: 1 },
 player: { hearts: 3, hitR: 3, grazeR: 20, inv: 1.6, drag: 1.15 },
@@ -30,8 +30,8 @@ elite: { hp: 900, speed: 40, orb: 12, score: 2000, fire: 1.7, shot: 100 }
 },
 boss: { hp: 3300, rage: 0.5, shot: 105, rageK: 1.2, gap: 0.9, warn: 0.7, score: 10000 },
 zone: { windEvery: 9, windTime: 2.4, windForce: 46, iceEvery: 3.3, iceWarn: 0.85, iceSpeed: 400, lavaEvery: 3.2, lavaWarn: 1.3, lavaTime: 0.25, lavaR: 30, darkRate: 0.045, darkMin: 88, darkMax: 380, flameHeal: 0.45, flameEvery: 6.5 },
-guard: { on: true, kill: 3, wipe: true, wipeTime: false, passBest: 500000, bait: true, gm: true, gmZone: 1, gmSec: 30 },
-king: { crown: true, dragon: true, wait: 'tkdei4gidy' },
+guard: { on: true, kill: 3, wipe: true, wipeTime: false, passBest: 500000, touch: 100000, touchSec: 60, bait: true, gm: false, gmZone: 1, gmSec: 30 },
+king: { crown: true, dragon: true, wait: '' },
 loop: { hp: 0.7, shot: 0.2, shotMax: 2.2, mulMax: 5, heal: 1, dense: 0.3, denseMax: 3 },
 score: { stage: 1000, par: 60, fast: 150, clean: 5000 }
 };
@@ -260,7 +260,7 @@ if (G.trap) { wound(); return true; }
 if (p.shield > 0) { p.shield--; p.inv = 1; ring(p.x, p.y, 60, '#7ae0ff', .4); sfx('graze'); return true; }
 if (G.ult >= 1) { G.pend = CFG.ult.saveT; G.pendAt = performance.now(); sfx('warn'); buzz(20); } else wound(); return true;
 }
-function record() { if (G.trap) return; if (G.score > SAVE.best) SAVE.best = G.score; if (stageNo() > (SAVE.top || 0)) { SAVE.top = stageNo(); SAVE.stage = stageName(); } save(); }
+function record() { if (G.trap) return; if (G.score > SAVE.best) SAVE.best = G.score; if (stageNo() > (SAVE.top || 0)) { SAVE.top = stageNo(); SAVE.stage = stageName(); } save(); TOUCH.end(); }
 function wound() {
 const p = G.p; G.pend = 0; G.combo = 0; p.hp--; G.hits++; p.inv = CFG.player.inv; G.shake = .5; G.flash = .15; sfx('hurt'); buzz(120); burst(p.x, p.y, 24, ['#ff4a5e', '#ffcf7a', '#fff'], 180); ring(p.x, p.y, 70, '#ff4a5e', .4);
 G.eb.forEach(b => { if (Math.hypot(b.x - p.x, b.y - p.y) < 90) b.dead = 1; });
@@ -663,10 +663,10 @@ ov.addEventListener('keydown', e => { if (e.target.id === 'nm' && e.key === 'Ent
 let ptr = null; const keys = {};
 const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
 const fake = e => { if (e.isTrusted) return false; if (G.inp) G.inp.fake++; return true; };
-const down = e => { if (fake(e)) return; e.preventDefault(); audio(); if (G.mode !== 'play') return; const [X, Y] = pos(e), q = ULTP(); if (Math.hypot(X - q.x, Y - q.y) < q.r + 12) { useUlt(); return; } if (X > W - 42 && Y < 42) { pause(); return; } if (!ptr) { ptr = { id: e.pointerId, x: X, y: Y }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } };
+const down = e => { if (fake(e)) return; e.preventDefault(); audio(); if (G.mode !== 'play') return; const [X, Y] = pos(e), q = ULTP(); if (Math.hypot(X - q.x, Y - q.y) < q.r + 12) { TOUCH.tap(e); useUlt(); return; } if (X > W - 42 && Y < 42) { TOUCH.tap(e); pause(); return; } if (!ptr) { ptr = { id: e.pointerId, x: X, y: Y }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } };
 cv.addEventListener('pointerdown', down);
-cv.addEventListener('pointermove', e => { if (fake(e)) return; if (!ptr || e.pointerId !== ptr.id) return; const [X, Y] = pos(e), p = G.p, k = CFG.player.drag; if (p && G.mode === 'play') { const q = G.inp; q.n++; if (Math.hypot(X - ptr.x, Y - ptr.y) > 90) q.far++; q.gap = Math.max(q.gap, G.t - q.last); q.last = G.t; p.tx = cl(p.tx + (X - ptr.x) * k, 14, W - 14); p.ty = cl(p.ty + (Y - ptr.y) * k, 60, H - 30); } ptr.x = X; ptr.y = Y; });
-for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, e => { if (ptr && e.pointerId === ptr.id) ptr = null; });
+cv.addEventListener('pointermove', e => { if (fake(e)) return; if (!ptr || e.pointerId !== ptr.id) return; const [X, Y] = pos(e), p = G.p, k = CFG.player.drag; if (p && G.mode === 'play') { TOUCH.move(e); const q = G.inp; q.n++; if (Math.hypot(X - ptr.x, Y - ptr.y) > 90) q.far++; q.gap = Math.max(q.gap, G.t - q.last); q.last = G.t; p.tx = cl(p.tx + (X - ptr.x) * k, 14, W - 14); p.ty = cl(p.ty + (Y - ptr.y) * k, 60, H - 30); } ptr.x = X; ptr.y = Y; });
+for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, e => { if (ptr && e.pointerId === ptr.id) { ptr = null; TOUCH.up(); } });
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('touchmove', e => { if (!e.target.closest('#ov')) e.preventDefault(); }, { passive: false });
 addEventListener('keydown', e => { if (fake(e)) return; if (G.inp && G.mode === 'play' && !e.repeat) { G.inp.key++; G.inp.gap = Math.max(G.inp.gap, G.t - G.inp.last); G.inp.last = G.t; } keys[e.key] = 1; if (e.key === ' ' && G.mode === 'play') { e.preventDefault(); useUlt(); } if (e.key === 'Escape') pause(); }); addEventListener('keyup', e => { keys[e.key] = 0; });
@@ -733,11 +733,11 @@ b.addEventListener('click', e => { if (!e.isTrusted || !e.detail) AUTO.hit = tru
 }
 const WHY = { auto: '자동화 브라우저', fake: '가짜 터치', ai: 'AI 조종 표시', ua: 'AI 브라우저', bait: 'AI 전용 버튼 누름', 'gm-paste': 'GM: 붙여넣기', 'gm-fake': 'GM: 자동 입력', 'gm-time': 'GM: 시간 초과', 'gm-ok': 'GM: 통과' };
 const CAUGHT = {
-wipes: w => CFG.guard.wipe && w !== 'gm-ok' && (w !== 'gm-time' || CFG.guard.wipeTime),
+wipes: w => CFG.guard.wipe && w !== 'gm-ok' && w !== 'touch' && (w !== 'gm-time' || CFG.guard.wipeTime),
 browser() { const u = navigator.userAgent, m = u.match(/(KAKAOTALK|SamsungBrowser|Whale|NAVER|Instagram|EdgA?|OPR|Firefox|Claude-Agent|Claude-User|HeadlessChrome|ChatGPT-\w+|Perplexity-User|CriOS|Chrome)\/?[ ]?(\d*)/g) || []; const b = m.find(k => !/^Chrome/.test(k)) || m[0] || (/Safari/.test(u) ? 'Safari' : '?'); return ((/Android/.test(u) ? '안드로이드 ' : /iPhone|iPad/.test(u) ? '아이폰 ' : 'PC ') + b).slice(0, 40); },
-add(why) {
+add(why, text, info) {
 const at = Date.now(), d = new Date(at + 9 * 36e5).toISOString().replace(/[-:]/g, ''), wipe = this.wipes(why);
-const l = SAVE.cu = (SAVE.cu || []).slice(-4); l.push({ id: d.slice(0, 8) + '-' + d.slice(9, 15) + '-' + RANK.pid(), at, n: SAVE.name || '', wipe, log: { name: SAVE.name || '', why: WHY[why] || why, score: Math.round(G.score), best: SAVE.best, job: G.job, stage: stageName(), sec: Math.round(G.t), browser: this.browser() } });
+const l = SAVE.cu = (SAVE.cu || []).slice(-4); l.push({ id: d.slice(0, 8) + '-' + d.slice(9, 15) + '-' + RANK.pid(), at, n: SAVE.name || '', wipe, log: { name: SAVE.name || '', why: text || WHY[why] || why, score: Math.round(G.score), best: SAVE.best, job: G.job, stage: stageName(), sec: Math.round(G.t), browser: info || this.browser() } });
 if (wipe) { SAVE.best = 0; SAVE.top = 0; SAVE.stage = ''; } save(); this.send();
 },
 pass() { if (CFG.guard.passBest && SAVE.best >= CFG.guard.passBest) this.add('gm-ok'); },
@@ -770,4 +770,34 @@ const h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), M = [['#8a24
 for (let k = 0; k < 4; k++) { const i = IMG['dragon' + k], c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let q = 0; q < a.length; q += 4) for (const [f, t] of M) if (a[q] === f[0] && a[q + 1] === f[1] && a[q + 2] === f[2]) { a[q] = t[0]; a[q + 1] = t[1]; a[q + 2] = t[2]; break; } g.putImageData(d, 0, 0); IMG['kdragon' + k] = c; }
 }
 };
+const TOUCH = {
+taps: new Set(), n: 0, g: null,
+sig: e => Math.round(e.pressure * 1000) + '|' + Math.round(e.width * 10) + '|' + Math.round(e.height * 10),
+reset() { this.g = G; this.pr = new Set(); this.ar = new Set(); this.last = ''; this.at = 0; this.same = 0; this.max = 0; this.mv = 0; this.w = []; this.str = 0; this.win = 0; this.cv = []; this.other = 0; },
+tap(e) { if (!e.isTrusted || e.pointerType !== 'touch') return; this.n++; if (this.taps.size < 99) this.taps.add(this.sig(e)); },
+move(e) {
+if (this.g !== G) this.reset(); if (e.pointerType !== 'touch') { this.other++; return; }
+const t = performance.now(), l = this.w[this.w.length - 1]; if (l && Math.hypot(e.clientX - l[0], e.clientY - l[1]) < .5) return;
+const dt = l ? Math.min(100, t - this.at) / 1000 : 0, s = this.sig(e); this.at = t; this.mv += dt;
+if (this.pr.size < 99) this.pr.add(Math.round(e.pressure * 1000)); if (this.ar.size < 99) this.ar.add(Math.round(e.width * 10) + '|' + Math.round(e.height * 10));
+this.same = s === this.last ? this.same + dt : 0; this.last = s; this.max = Math.max(this.max, this.same);
+if (l && t - l[2] > 120) this.w = []; this.w.push([e.clientX, e.clientY, t]); if (t - this.w[0][2] >= 400) this.cut();
+},
+up() { this.w = []; },
+cut() {
+const w = this.w; this.w = [w[w.length - 1]]; if (w.length < 6) return; const a = w[0], b = w[w.length - 1], c = Math.hypot(b[0] - a[0], b[1] - a[1]); if (c < 25) return;
+let d = 0; const v = []; for (let i = 1; i < w.length; i++) { d = Math.max(d, Math.abs((w[i][0] - a[0]) * (b[1] - a[1]) - (w[i][1] - a[1]) * (b[0] - a[0])) / c); v.push(Math.hypot(w[i][0] - w[i - 1][0], w[i][1] - w[i - 1][1]) / Math.max(1, w[i][2] - w[i - 1][2])); }
+this.win++; if (d / c < .015) this.str++; const m = v.reduce((x, y) => x + y, 0) / v.length; if (this.cv.length < 3000) this.cv.push(Math.sqrt(v.reduce((x, y) => x + (y - m) ** 2, 0) / v.length) / m);
+},
+verdict() {
+if (this.mv < CFG.guard.touchSec) return this.other > 200 ? '마우스' : '자료 부족'; if (this.max < CFG.guard.touchSec) return '사람';
+return this.n >= 5 && this.taps.size >= 3 ? '매크로 의심' : '판단 불가';
+},
+end() {
+if (this.g !== G || G.trap || G.tlog || !CFG.guard.touch || G.score < CFG.guard.touch) return; G.tlog = 1; const s = [...this.cv].sort((a, b) => a - b);
+const o = /Samsung/.test(navigator.userAgent) ? '삼성' : /KAKAO/.test(navigator.userAgent) ? '카톡' : /iPhone|iPad/.test(navigator.userAgent) ? '아이폰' : /Android/.test(navigator.userAgent) ? '안드' : 'PC';
+CAUGHT.add('touch', '터치: ' + this.verdict(), `${o} 버튼${this.taps.size}/${Math.min(99, this.n)} 세기${this.pr.size} 면적${this.ar.size} 같음${Math.round(this.max)}초 직선${this.win ? Math.round(this.str / this.win * 100) : 0}% 속도${s.length ? s[s.length >> 1].toFixed(1) : 0}`.slice(0, 40));
+}
+};
+document.addEventListener('pointerdown', e => { if (G.mode !== 'play') TOUCH.tap(e); }, true);
 })();

@@ -227,7 +227,7 @@ function hitP() {
   if (p.shield > 0) { p.shield--; p.inv = 1; ring(p.x, p.y, 60, '#7ae0ff', .4); sfx('graze'); return true; }
   if (G.ult >= 1) { G.pend = CFG.ult.saveT; G.pendAt = performance.now(); sfx('warn'); buzz(20); } else wound(); return true;
 }
-function record() { if (G.trap) return; if (G.score > SAVE.best) SAVE.best = G.score; if (stageNo() > (SAVE.top || 0)) { SAVE.top = stageNo(); SAVE.stage = stageName(); } save(); }
+function record() { if (G.trap) return; if (G.score > SAVE.best) SAVE.best = G.score; if (stageNo() > (SAVE.top || 0)) { SAVE.top = stageNo(); SAVE.stage = stageName(); } save(); TOUCH.end(); }
 function wound() {
   const p = G.p; G.pend = 0; G.combo = 0; p.hp--; G.hits++; p.inv = CFG.player.inv; G.shake = .5; G.flash = .15; sfx('hurt'); buzz(120); burst(p.x, p.y, 24, ['#ff4a5e', '#ffcf7a', '#fff'], 180); ring(p.x, p.y, 70, '#ff4a5e', .4);
   G.eb.forEach(b => { if (Math.hypot(b.x - p.x, b.y - p.y) < 90) b.dead = 1; });

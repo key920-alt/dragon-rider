@@ -193,6 +193,8 @@
     "wipe": true,
     "wipeTime": false,
     "passBest": 500000,
+    "touch": 100000,
+    "touchSec": 60,
     "bait": true,
     "gm": false,
     "gmZone": 1,

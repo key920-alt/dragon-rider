@@ -38,7 +38,7 @@
   },
   "job": {
     "archer": {
-      "dmg": 10,
+      "dmg": 17,
       "rate": 7,
       "speed": 620
     },
@@ -50,7 +50,7 @@
       "splash": 0.6
     },
     "sword": {
-      "dmg": 11,
+      "dmg": 15,
       "rate": 3.4,
       "speed": 560,
       "reach": 900,
@@ -59,7 +59,7 @@
       "trail": 0.12
     },
     "fighter": {
-      "dmg": 7.2,
+      "dmg": 11,
       "rate": 8,
       "speed": 600,
       "palmEvery": 9,

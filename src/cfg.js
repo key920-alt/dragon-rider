@@ -11,10 +11,10 @@ window.CFG = {
     auraWave: 0.35
   },
   job: {
-    archer:  { dmg: 10,  rate: 7,   speed: 620 },
+    archer:  { dmg: 17,  rate: 7,   speed: 620 },
     mage:    { dmg: 21,  rate: 3.1, speed: 430, blast: 38, splash: 0.6 },
-    sword:   { dmg: 11,  rate: 3.4, speed: 560, reach: 900, fan: 0.16, backSpeed: 640, trail: 0.12 },
-    fighter: { dmg: 7.2, rate: 8,   speed: 600, palmEvery: 9, palm: 4 }
+    sword:   { dmg: 15,  rate: 3.4, speed: 560, reach: 900, fan: 0.16, backSpeed: 640, trail: 0.12 },
+    fighter: { dmg: 11,  rate: 8,   speed: 600, palmEvery: 9, palm: 4 }
   },
   breath: { every: 2.6, time: 0.9, dmg: 5, tick: 0.1, range: 150, width: 34, burn: 4, burnT: 2 },
   ult: { max: 2, start: 1, need: 100, kill: 2.2, graze: 1.6, bossHit: 0.06, time: 2.5, cutin: 0.6, mobDmg: 600, bossPct: 0.15, saveT: 0.3, slow: 0.25, after: 0.8 },
